@@ -1,0 +1,2725 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finanças GB — Gestão Financeira </title>
+    <meta name="theme-color" content="#059669">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Finanças GB">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Supabase JS v2 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-[#FFFBF5] text-slate-800 font-sans antialiased selection:bg-orange-500 selection:text-white">
+<div id="lock-screen" class="fixed inset-0 bg-slate-900 z-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl text-center space-y-4">
+    <div class="text-3xl">🔒</div>
+    <h2 class="text-lg font-bold text-slate-800">Acesso Restrito — Finanças GB</h2>
+    <p class="text-xs text-slate-500">Digite a senha de acesso da carteira para continuar.</p>
+    <input id="pin-input" type="password" placeholder="Digite a senha" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-center text-sm focus:outline-none focus:border-emerald-600">
+    <button onclick="if(document.getElementById('pin-input').value==='257810'){document.getElementById('lock-screen').remove();sessionStorage.setItem('gb_auth','1');}else{alert('Senha incorreta!');}" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2 rounded-lg text-sm">Entrar na Plataforma</button>
+  </div>
+</div>
+<script>if(sessionStorage.getItem('gb_auth')==='1'){document.getElementById('lock-screen')?.remove();}</script>
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Supabase Cloud Configuration Modal -->
+    <div id="supabaseModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/65 backdrop-blur-xs p-4 overflow-y-auto">
+        <div class="bg-white border border-blue-200 rounded-2xl max-w-2xl w-full p-6 shadow-2xl my-auto space-y-5">
+            <div class="flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-600 to-blue-600 text-white flex items-center justify-center shadow-md">
+                        <i data-lucide="cloud" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-extrabold text-slate-900">Sincronização em Nuvem (Supabase)</h3>
+                        <p class="text-xs text-slate-500">Conecte dois computadores em tempo real usando o mesmo ID de Carteira/Sala.</p>
+                    </div>
+                </div>
+                <button onclick="toggleSupabaseModal(false)" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Connection Inputs -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="sm:col-span-2">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Project URL (Supabase)</label>
+                    <input type="url" id="sbUrlInput" placeholder="https://seu-projeto.supabase.co" class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none">
+                </div>
+                <div class="sm:col-span-2">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Anon Public Key</label>
+                    <input type="password" id="sbAnonKeyInput" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">ID da Carteira / Sala Compartilhada</label>
+                    <input type="text" id="sbRoomIdInput" placeholder="financas-gb-principal" class="w-full rounded-xl bg-amber-50 border border-orange-200 px-3.5 py-2.5 text-sm font-bold text-slate-900 focus:ring-2 focus:ring-orange-500 focus:outline-none">
+                </div>
+                <div class="flex items-end">
+                    <div id="sbModalStatusInfo" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
+                        Use exatamente o mesmo <strong>ID da Sala</strong> nos dois computadores.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-wrap items-center gap-2.5 pt-1">
+                <button onclick="saveAndConnectSupabase()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-blue-600 hover:opacity-95 text-white text-xs sm:text-sm font-bold shadow-md transition flex items-center gap-1.5">
+                    <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                    <span>Salvar & Conectar</span>
+                </button>
+                <button onclick="testSupabaseConnection()" class="px-3.5 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-xs font-bold transition">
+                    Testar Conexão
+                </button>
+                <button onclick="forceManualSync()" class="px-3.5 py-2.5 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-800 border border-orange-200 text-xs font-bold transition">
+                    Forçar Sincronização Agora
+                </button>
+                <button onclick="disconnectSupabase()" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-semibold transition ml-auto">
+                    Usar Só Local
+                </button>
+            </div>
+
+            <!-- SQL Setup Script with 1-click Copy -->
+            <div class="p-4 rounded-2xl bg-slate-900 text-slate-100 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-emerald-400">Script SQL — Cole no "SQL Editor" do seu Supabase (1ª vez):</span>
+                    <button onclick="copySupabaseSQL()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 transition">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        <span>Copiar SQL</span>
+                    </button>
+                </div>
+                <pre id="supabaseSqlSnippet" class="text-[11px] font-mono text-slate-300 overflow-x-auto leading-relaxed bg-slate-950/70 p-3 rounded-xl border border-slate-800">create table if not exists public.financas_dados (
+  id text primary key,
+  conteudo jsonb not null,
+  updated_at timestamptz default now()
+);
+
+alter table public.financas_dados enable row level security;
+
+create policy "Acesso_Publico_Financas_GB"
+  on public.financas_dados
+  for all
+  using (true)
+  with check (true);
+
+alter publication supabase_realtime add table public.financas_dados;</pre>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/65 backdrop-blur-xs p-4">
+        <div class="bg-white border border-orange-100 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex items-center gap-3 text-orange-600 mb-3">
+                <div class="p-2 rounded-xl bg-orange-100">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+                <h3 id="confirmTitle" class="text-lg font-bold text-slate-900">Confirmar Ação</h3>
+            </div>
+            <p id="confirmMessage" class="text-sm text-slate-600 mb-6 leading-relaxed"></p>
+            <div class="flex justify-end gap-3">
+                <button id="confirmCancelBtn" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Cancelar</button>
+                <button id="confirmAcceptBtn" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-gradient-to-r from-emerald-600 to-blue-600 hover:opacity-95 text-white shadow-md transition">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Jarvis AI Consultant Drawer -->
+    <div id="jarvisBackdrop" class="fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-xs transition-opacity" onclick="toggleJarvisDrawer(false)"></div>
+    <aside id="jarvisDrawer" class="fixed top-0 right-0 z-50 h-full w-full sm:w-[460px] bg-white border-l border-orange-200 shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col">
+        <!-- Drawer Header -->
+        <div class="p-5 bg-gradient-to-r from-blue-700 via-emerald-600 to-orange-500 text-white flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center font-black text-base border border-white/30 shadow-inner">
+                    <i data-lucide="bot" class="w-6 h-6 text-white"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h2 class="font-extrabold text-base leading-tight">Jarvis IA</h2>
+                        <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-400/25 border border-emerald-200/40">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse"></span> Online
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-white/90">Jarvis Online • Conectado aos seus dados reais</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-1">
+                <button onclick="toggleJarvisConfig()" class="p-2 rounded-xl hover:bg-white/20 transition" title="Configurar Chave API Gemini (Opcional)">
+                    <i data-lucide="settings" class="w-5 h-5"></i>
+                </button>
+                <button onclick="toggleJarvisDrawer(false)" class="p-2 rounded-xl hover:bg-white/20 transition" title="Fechar">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Optional Gemini API Key Config Panel -->
+        <div id="jarvisConfigPanel" class="hidden p-4 bg-blue-50 border-b border-blue-200 space-y-2.5">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-blue-900 flex items-center gap-1.5">
+                    <i data-lucide="key" class="w-3.5 h-3.5 text-orange-500"></i>
+                    Chave API Gemini (Opcional para GitHub Pages)
+                </span>
+                <span id="jarvisEngineBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800">Modo Híbrido Ativo</span>
+            </div>
+            <p class="text-[11px] text-slate-600 leading-relaxed">
+                O Jarvis já funciona 100% sem chave usando o motor analítico local. Se hospedar no GitHub Pages e quiser respostas generativas extras, cole sua chave gratuita do Google AI Studio:
+            </p>
+            <div class="flex gap-2">
+                <input type="password" id="geminiApiKeyInput" placeholder="AIzaSy..." class="flex-1 text-xs px-3 py-2 rounded-xl border border-blue-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <button onclick="saveGeminiApiKey()" class="px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-600 text-white text-xs font-bold transition">Salvar</button>
+            </div>
+        </div>
+
+        <!-- 4 Quick Prompts -->
+        <div class="p-3 bg-amber-50/80 border-b border-orange-100 grid grid-cols-2 gap-2">
+            <button onclick="triggerQuickJarvis('diagnostico')" class="text-left text-xs font-semibold px-3 py-2 rounded-xl bg-white hover:bg-blue-50 text-blue-800 border border-blue-200 shadow-2xs transition truncate">
+                📊 Diagnóstico Completo do Mês
+            </button>
+            <button onclick="triggerQuickJarvis('economizar')" class="text-left text-xs font-semibold px-3 py-2 rounded-xl bg-white hover:bg-orange-50 text-orange-800 border border-orange-200 shadow-2xs transition truncate">
+                ✂️ Onde Economizar 15%?
+            </button>
+            <button onclick="triggerQuickJarvis('investir')" class="text-left text-xs font-semibold px-3 py-2 rounded-xl bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-200 shadow-2xs transition truncate">
+                📈 Como Investir meu Saldo?
+            </button>
+            <button onclick="triggerQuickJarvis('viagens')" class="text-left text-xs font-semibold px-3 py-2 rounded-xl bg-white hover:bg-amber-50 text-amber-800 border border-amber-200 shadow-2xs transition truncate">
+                ✈️ Plano para Minhas Viagens
+            </button>
+        </div>
+
+        <!-- Chat Messages Area -->
+        <div id="jarvisChatMessages" class="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50/60">
+            <div class="flex gap-3">
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-600 via-emerald-500 to-orange-500 flex items-center justify-center text-white shrink-0 mt-0.5 shadow-sm">
+                    <i data-lucide="bot" class="w-4 h-4"></i>
+                </div>
+                <div class="bg-white border border-slate-200/80 rounded-2xl rounded-tl-none p-3.5 text-sm text-slate-700 leading-relaxed shadow-xs">
+                    Olá! Eu sou o <strong>Jarvis</strong>, seu consultor financeiro inteligente do <strong>Finanças GB</strong>. Estou conectado em tempo real às suas entradas, saídas, planejamento mensal, viagens e carteira de investimentos. Clique em um atalho acima ou me pergunte qualquer coisa!
+                </div>
+            </div>
+        </div>
+
+        <!-- Chat Input Form -->
+        <form onsubmit="handleJarvisChatSubmit(event)" class="p-4 border-t border-slate-200 bg-white">
+            <div class="flex gap-2">
+                <input type="text" id="jarvisChatInput" placeholder="Pergunte ao Jarvis sobre seu dinheiro..." class="flex-1 bg-slate-100 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500" required>
+                <button type="submit" class="px-4 py-2.5 bg-gradient-to-r from-orange-500 to-blue-600 hover:opacity-95 text-white rounded-xl font-bold text-sm flex items-center justify-center transition shadow-md">
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </form>
+    </aside>
+
+    <!-- Top Brand & Action Header -->
+    <header class="bg-white/95 backdrop-blur-md border-b border-orange-100 sticky top-0 z-30 shadow-2xs">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand Logo "GB" -->
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-700 via-emerald-500 to-orange-500 flex items-center justify-center text-white font-black text-xl tracking-tighter shadow-lg shadow-orange-500/20">
+                    GB
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-extrabold text-xl tracking-tight text-slate-900">Finanças <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-700 via-emerald-600 to-orange-500">GB</span></span>
+                        <span class="hidden sm:inline-block text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">Pro IA</span>
+                    </div>
+                    <p class="text-xs text-slate-500">Gestão Financeira Inteligente</p>
+                </div>
+            </div>
+
+            <!-- Top Action Buttons -->
+            <div class="flex flex-wrap items-center gap-2">
+                <!-- Supabase Cloud Button + Dynamic Status Badge -->
+                <button onclick="toggleSupabaseModal(true)" class="px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-200 text-xs font-bold flex items-center gap-2 transition" title="Configurar Sincronização em Nuvem Supabase">
+                    <span>☁️ Nuvem Supabase</span>
+                    <span id="cloudStatusBadge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-orange-100 text-orange-800 border border-orange-200">🟠 Modo Local</span>
+                </button>
+
+                <button onclick="exportToCSV()" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold flex items-center gap-1.5 transition" title="Baixar planilha CSV compatível com Excel">
+                    <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i>
+                    <span>Exportar Excel (CSV)</span>
+                </button>
+
+                <button onclick="confirmZeroDataMode()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-semibold flex items-center gap-1.5 transition" title="Limpar todos os dados para começar do zero ou vender">
+                    <i data-lucide="eraser" class="w-3.5 h-3.5 text-orange-600"></i>
+                    <span class="hidden lg:inline">Zerar Dados (Modo Venda)</span>
+                    <span class="lg:hidden">Zerar</span>
+                </button>
+
+                <button onclick="confirmRestoreDemo()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-semibold flex items-center gap-1.5 transition" title="Carregar dados de exemplo">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-blue-600"></i>
+                    <span class="hidden lg:inline">Restaurar Exemplo</span>
+                    <span class="lg:hidden">Exemplo</span>
+                </button>
+
+                <button onclick="toggleJarvisDrawer(true)" class="px-4 py-2 rounded-xl bg-gradient-to-r from-orange-500 via-orange-600 to-blue-700 hover:opacity-95 text-white text-xs sm:text-sm font-bold flex items-center gap-2 shadow-lg shadow-orange-500/25 transition transform hover:-translate-y-0.5">
+                    <i data-lucide="bot" class="w-4 h-4"></i>
+                    <span>Falar com Jarvis IA</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs Bar -->
+        <div class="bg-[#F8FAFC] border-t border-slate-200/70">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 flex items-center gap-1.5 overflow-x-auto py-2 no-scrollbar">
+                <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 bg-blue-700 text-white shadow-sm transition">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                    <span>Dashboard</span>
+                </button>
+                <button onclick="switchTab('transactions')" id="tab-transactions" class="tab-btn shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 text-slate-600 hover:bg-white hover:text-slate-900 transition">
+                    <i data-lucide="arrow-left-right" class="w-4 h-4 text-emerald-600"></i>
+                    <span>Entradas & Saídas</span>
+                </button>
+                <button onclick="switchTab('planning')" id="tab-planning" class="tab-btn shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 text-slate-600 hover:bg-white hover:text-slate-900 transition">
+                    <i data-lucide="calendar-check-2" class="w-4 h-4 text-orange-500"></i>
+                    <span>Planejamento Mensal</span>
+                </button>
+                <button onclick="switchTab('travel')" id="tab-travel" class="tab-btn shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 text-slate-600 hover:bg-white hover:text-slate-900 transition">
+                    <i data-lucide="plane" class="w-4 h-4 text-blue-600"></i>
+                    <span>Viagens</span>
+                </button>
+                <button onclick="switchTab('investments')" id="tab-investments" class="tab-btn shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 text-slate-600 hover:bg-white hover:text-slate-900 transition">
+                    <i data-lucide="trending-up" class="w-4 h-4 text-emerald-600"></i>
+                    <span>Investimentos</span>
+                </button>
+                <button onclick="switchTab('manual')" id="tab-manual" class="tab-btn shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 text-slate-600 hover:bg-white hover:text-slate-900 transition">
+                    <i data-lucide="book-open" class="w-4 h-4 text-orange-600"></i>
+                    <span>Manual & Publicação</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
+
+        <!-- ========================================================= -->
+        <!-- ABA 1: DASHBOARD                                          -->
+        <!-- ========================================================= -->
+        <section id="view-dashboard" class="space-y-6">
+            <!-- Filter Bar -->
+            <div class="bg-white rounded-2xl p-4 sm:p-5 border border-orange-100 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-lg sm:text-xl font-extrabold text-slate-900">Visão Executiva Financeira</h1>
+                    <p class="text-xs text-slate-500">Acompanhe entradas, saídas, investimentos e metas de viagem em tempo real.</p>
+                </div>
+                <div class="flex items-center gap-2.5 bg-amber-50 px-3.5 py-2 rounded-xl border border-orange-200 self-start sm:self-auto">
+                    <i data-lucide="calendar" class="w-4 h-4 text-orange-600"></i>
+                    <span class="text-xs font-semibold text-slate-600">Período:</span>
+                    <select id="dashboardPeriodSelect" onchange="handlePeriodChange(this.value)" class="bg-transparent text-xs sm:text-sm font-bold text-slate-900 focus:outline-none cursor-pointer">
+                        <option value="ALL">Ano Completo 2026</option>
+                        <option value="2026-01">Janeiro 2026</option>
+                        <option value="2026-02">Fevereiro 2026</option>
+                        <option value="2026-03" selected>Março 2026</option>
+                        <option value="2026-04">Abril 2026</option>
+                        <option value="2026-05">Maio 2026</option>
+                        <option value="2026-06">Junho 2026</option>
+                        <option value="2026-07">Julho 2026</option>
+                        <option value="2026-08">Agosto 2026</option>
+                        <option value="2026-09">Setembro 2026</option>
+                        <option value="2026-10">Outubro 2026</option>
+                        <option value="2026-11">Novembro 2026</option>
+                        <option value="2026-12">Dezembro 2026</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- 6 KPI Cards with Top Colored Borders (Verde, Laranja, Azul) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+                <!-- KPI 1: Entradas (Verde) -->
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 border-t-4 border-t-emerald-500 shadow-xs flex items-start justify-between">
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Entradas Totais</p>
+                        <h3 id="kpi-income" class="text-2xl font-extrabold text-emerald-600 mt-1.5">R$ 0,00</h3>
+                        <p id="kpi-period-label-1" class="text-xs text-slate-400 mt-1">Março 2026</p>
+                    </div>
+                    <div class="p-3 rounded-xl bg-emerald-50 text-emerald-600">
+                        <i data-lucide="arrow-down-left" class="w-6 h-6"></i>
+                    </div>
+                </div>
+
+                <!-- KPI 2: Saídas (Laranja) -->
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 border-t-4 border-t-orange-500 shadow-xs flex items-start justify-between">
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Saídas Totais</p>
+                        <h3 id="kpi-expense" class="text-2xl font-extrabold text-orange-600 mt-1.5">R$ 0,00</h3>
+                        <p id="kpi-period-label-2" class="text-xs text-slate-400 mt-1">Março 2026</p>
+                    </div>
+                    <div class="p-3 rounded-xl bg-orange-50 text-orange-600">
+                        <i data-lucide="arrow-up-right" class="w-6 h-6"></i>
+                    </div>
+                </div>
+
+                <!-- KPI 3: Saldo Líquido (Azul) -->
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 border-t-4 border-t-blue-600 shadow-xs flex items-start justify-between">
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Saldo Líquido</p>
+                        <h3 id="kpi-balance" class="text-2xl font-extrabold text-blue-700 mt-1.5">R$ 0,00</h3>
+                        <p class="text-xs text-slate-400 mt-1">Entradas minus Saídas</p>
+                    </div>
+                    <div class="p-3 rounded-xl bg-blue-50 text-blue-700">
+                        <i data-lucide="wallet" class="w-6 h-6"></i>
+                    </div>
+                </div>
+
+                <!-- KPI 4: Taxa de Poupança (Verde) -->
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 border-t-4 border-t-emerald-500 shadow-xs flex items-start justify-between">
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Taxa de Poupança</p>
+                        <h3 id="kpi-savings-rate" class="text-2xl font-extrabold text-emerald-600 mt-1.5">0%</h3>
+                        <p class="text-xs text-slate-400 mt-1">Ideal: acima de 20%</p>
+                    </div>
+                    <div class="p-3 rounded-xl bg-emerald-50 text-emerald-600">
+                        <i data-lucide="piggy-bank" class="w-6 h-6"></i>
+                    </div>
+                </div>
+
+                <!-- KPI 5: Patrimônio Investido (Azul) -->
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 border-t-4 border-t-blue-600 shadow-xs flex items-start justify-between">
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Patrimônio Investido</p>
+                        <h3 id="kpi-invested" class="text-2xl font-extrabold text-blue-700 mt-1.5">R$ 0,00</h3>
+                        <p class="text-xs text-slate-400 mt-1">Saldo consolidado da carteira</p>
+                    </div>
+                    <div class="p-3 rounded-xl bg-blue-50 text-blue-700">
+                        <i data-lucide="landmark" class="w-6 h-6"></i>
+                    </div>
+                </div>
+
+                <!-- KPI 6: Fundo de Viagens (Laranja) -->
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 border-t-4 border-t-orange-500 shadow-xs flex items-start justify-between">
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Fundo de Viagens</p>
+                        <h3 id="kpi-travel" class="text-2xl font-extrabold text-orange-600 mt-1.5">R$ 0,00</h3>
+                        <p class="text-xs text-slate-400 mt-1">Acumulado nos cofres</p>
+                    </div>
+                    <div class="p-3 rounded-xl bg-orange-50 text-orange-600">
+                        <i data-lucide="compass" class="w-6 h-6"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Grouped Bar Chart: Entradas (Verde) vs Saídas (Laranja) vs Investimentos (Azul) -->
+                <div class="lg:col-span-2 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h3 class="font-bold text-base text-slate-900">Evolução Mensal: Entradas, Saídas & Aportes</h3>
+                            <p class="text-xs text-slate-500">Comparativo em Verde, Laranja e Azul ao longo de 2026</p>
+                        </div>
+                        <div class="flex items-center gap-3 text-[11px] font-semibold">
+                            <span class="flex items-center gap-1 text-emerald-700"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Entradas</span>
+                            <span class="flex items-center gap-1 text-orange-700"><span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span>Saídas</span>
+                            <span class="flex items-center gap-1 text-blue-700"><span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>Aportes</span>
+                        </div>
+                    </div>
+                    <div class="relative h-72 w-full">
+                        <canvas id="groupedCashflowChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Doughnut Chart: Gastos por Categoria -->
+                <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs flex flex-col">
+                    <div class="mb-4">
+                        <h3 class="font-bold text-base text-slate-900">Gastos por Categoria</h3>
+                        <p id="categoryChartPeriodLabel" class="text-xs text-slate-500">Distribuição do período selecionado</p>
+                    </div>
+                    <div class="relative h-64 w-full flex-1 flex items-center justify-center">
+                        <canvas id="categoryDoughnutChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Consolidated Annual Table (Jan - Dez) -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+                <div class="p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h3 class="font-extrabold text-base text-slate-900">Consolidado Anual (Jan – Dez 2026)</h3>
+                        <p class="text-xs text-slate-500">Visão mês a mês de Entradas, Saídas, Saldo, Orçamento Base e Diagnóstico Automático Jarvis.</p>
+                    </div>
+                    <span class="text-xs font-bold px-3 py-1 rounded-full bg-blue-50 text-blue-800 border border-blue-200">Sincronizado</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                                <th class="py-3 px-4">Mês</th>
+                                <th class="py-3 px-3 text-right">Entradas</th>
+                                <th class="py-3 px-3 text-right">Saídas</th>
+                                <th class="py-3 px-3 text-right">Saldo</th>
+                                <th class="py-3 px-3 text-right">Orçamento Base</th>
+                                <th class="py-3 px-3 text-right">Economia vs Base</th>
+                                <th class="py-3 px-3 text-center">% Comprometido</th>
+                                <th class="py-3 px-4">Diagnóstico Jarvis</th>
+                            </tr>
+                        </thead>
+                        <tbody id="annualConsolidatedBody" class="divide-y divide-slate-100 text-xs"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Parecer Executivo do Jarvis Card -->
+            <div class="bg-white rounded-2xl p-6 border-2 border-blue-200 shadow-md bg-gradient-to-br from-white via-blue-50/30 to-orange-50/30">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-700 via-emerald-500 to-orange-500 flex items-center justify-center text-white shadow-md">
+                            <i data-lucide="bot" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-extrabold text-base sm:text-lg text-slate-900">Parecer Executivo do Jarvis</h3>
+                            <p class="text-xs text-slate-500">Análise automática cruzando fluxo de caixa, reserva e metas</p>
+                        </div>
+                    </div>
+                    <button id="refreshJarvisOpinionBtn" onclick="refreshDashboardJarvisOpinion()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-700 to-emerald-600 hover:opacity-95 text-white text-xs sm:text-sm font-bold flex items-center gap-2 shadow-sm transition self-start sm:self-auto">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                        <span>Atualizar Parecer com Jarvis</span>
+                    </button>
+                </div>
+                <div id="jarvisExecutiveOpinionContent" class="p-4 rounded-xl bg-white border border-slate-200/90 text-sm text-slate-700 leading-relaxed space-y-2">
+                    <!-- Populated automatically -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- ABA 2: ENTRADAS & SAÍDAS                                  -->
+        <!-- ========================================================= -->
+        <section id="view-transactions" class="hidden space-y-6">
+            <!-- Form Card -->
+            <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                    <div>
+                        <h2 class="text-lg font-extrabold text-slate-900">Novo Lançamento Financeiro</h2>
+                        <p class="text-xs text-slate-500">Digite a descrição e o valor e clique em <strong>Categorizar & Analisar com Jarvis</strong> para preenchimento inteligente.</p>
+                    </div>
+                    <button type="button" id="jarvisCategorizeBtn" onclick="categorizeTransactionWithJarvis()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-blue-700 hover:opacity-95 text-white text-xs sm:text-sm font-bold flex items-center gap-2 shadow-md transition">
+                        <span>✨ Categorizar & Analisar com Jarvis</span>
+                    </button>
+                </div>
+
+                <form id="transactionForm" onsubmit="addNewTransaction(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1.5">Data</label>
+                        <input type="date" id="txDate" required class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1.5">Tipo</label>
+                        <select id="txType" onchange="populateTxCategories()" class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-sm font-semibold focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            <option value="expense">🟠 Saída (Despesa)</option>
+                            <option value="income">🟢 Entrada (Receita)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1.5">Categoria</label>
+                        <select id="txCategory" class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none"></select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1.5">Valor (R$)</label>
+                        <input type="number" step="0.01" min="0.01" id="txAmount" placeholder="0,00" required class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-sm font-bold focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-slate-600 mb-1.5">Descrição</label>
+                        <input type="text" id="txDescription" placeholder="Ex: Supermercado Assaí, Salário Mensal, Uber, Aporte Tesouro..." required class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1.5">Forma de Pagamento</label>
+                        <select id="txPayment" class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            <option value="Pix">Pix</option>
+                            <option value="Cartão de Crédito">Cartão de Crédito</option>
+                            <option value="Cartão de Débito">Cartão de Débito</option>
+                            <option value="Transferência / TED">Transferência / TED</option>
+                            <option value="Boleto">Boleto</option>
+                            <option value="Dinheiro">Dinheiro</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1.5">Status</label>
+                        <select id="txStatus" class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            <option value="Pago">✅ Pago / Recebido</option>
+                            <option value="Pendente">⏳ Pendente</option>
+                        </select>
+                    </div>
+
+                    <!-- Jarvis Feedback Box -->
+                    <div id="jarvisTxFeedbackBox" class="hidden sm:col-span-2 lg:col-span-4 p-4 rounded-xl bg-blue-50 border border-blue-200 text-xs sm:text-sm text-blue-950 flex items-start gap-3">
+                        <div class="w-7 h-7 rounded-lg bg-blue-700 text-white flex items-center justify-center shrink-0 mt-0.5">
+                            <i data-lucide="bot" class="w-4 h-4"></i>
+                        </div>
+                        <div id="jarvisTxFeedbackText" class="leading-relaxed"></div>
+                    </div>
+
+                    <div class="sm:col-span-2 lg:col-span-4 flex justify-end pt-1">
+                        <button type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-md shadow-emerald-600/20 transition flex items-center gap-2">
+                            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                            <span>Adicionar Lançamento</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Filters & Table Card -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+                <div class="p-5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <div class="relative">
+                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                            <input type="text" id="txSearchFilter" oninput="renderTransactionsTable()" placeholder="Buscar lançamento..." class="pl-9 pr-4 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none w-56">
+                        </div>
+                        <select id="txTypeFilter" onchange="renderTransactionsTable()" class="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium focus:outline-none">
+                            <option value="ALL">Todos os Tipos</option>
+                            <option value="income">🟢 Somente Entradas</option>
+                            <option value="expense">🟠 Somente Saídas</option>
+                        </select>
+                        <select id="txMonthFilter" onchange="renderTransactionsTable()" class="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium focus:outline-none">
+                            <option value="ALL">Todos os Meses (2026)</option>
+                            <option value="2026-01">Janeiro 2026</option>
+                            <option value="2026-02">Fevereiro 2026</option>
+                            <option value="2026-03" selected>Março 2026</option>
+                            <option value="2026-04">Abril 2026</option>
+                            <option value="2026-05">Maio 2026</option>
+                            <option value="2026-06">Junho 2026</option>
+                            <option value="2026-07">Julho 2026</option>
+                            <option value="2026-08">Agosto 2026</option>
+                            <option value="2026-09">Setembro 2026</option>
+                            <option value="2026-10">Outubro 2026</option>
+                            <option value="2026-11">Novembro 2026</option>
+                            <option value="2026-12">Dezembro 2026</option>
+                        </select>
+                    </div>
+                    <span id="txCountLabel" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-amber-50 text-orange-800 border border-orange-200">0 lançamentos</span>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                                <th class="py-3.5 px-5">Data</th>
+                                <th class="py-3.5 px-4">Descrição</th>
+                                <th class="py-3.5 px-4">Categoria</th>
+                                <th class="py-3.5 px-4">Pagamento</th>
+                                <th class="py-3.5 px-4">Status (Clique p/ alternar)</th>
+                                <th class="py-3.5 px-4 text-right">Valor</th>
+                                <th class="py-3.5 px-5 text-center">Ação</th>
+                            </tr>
+                        </thead>
+                        <tbody id="transactionsTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- ABA 3: PLANEJAMENTO MENSAL (MEMÓRIA BASE)                 -->
+        <!-- ========================================================= -->
+        <section id="view-planning" class="hidden space-y-6">
+            <!-- Top Control & Rollover Card -->
+            <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                <div class="space-y-1.5">
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <h2 class="text-lg font-extrabold text-slate-900">Planejamento Mensal & Memória Base</h2>
+                        <select id="planningMonthSelect" onchange="handlePlanningMonthChange(this.value)" class="px-3 py-1.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-800 text-xs sm:text-sm font-bold focus:outline-none">
+                            <option value="2026-01">Janeiro 2026</option>
+                            <option value="2026-02">Fevereiro 2026</option>
+                            <option value="2026-03" selected>Março 2026</option>
+                            <option value="2026-04">Abril 2026</option>
+                            <option value="2026-05">Maio 2026</option>
+                            <option value="2026-06">Junho 2026</option>
+                            <option value="2026-07">Julho 2026</option>
+                            <option value="2026-08">Agosto 2026</option>
+                            <option value="2026-09">Setembro 2026</option>
+                            <option value="2026-10">Outubro 2026</option>
+                            <option value="2026-11">Novembro 2026</option>
+                            <option value="2026-12">Dezembro 2026</option>
+                        </select>
+                    </div>
+                    <p class="text-xs text-slate-500">
+                        O sistema guarda automaticamente o histórico realizado do mês anterior como memória base para você planejar o mês atual ou o próximo.
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3 shrink-0">
+                    <button onclick="copyPreviousMonthBase()" class="px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs sm:text-sm font-bold transition">
+                        📋 Copiar Base Realizada do Mês Anterior
+                    </button>
+                    <button id="jarvisOptimizeMonthBtn" onclick="optimizeNextMonthWithJarvis()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-blue-700 hover:opacity-95 text-white text-xs sm:text-sm font-bold shadow-md transition">
+                        🤖 Otimizar Próximo Mês com Jarvis
+                    </button>
+                </div>
+            </div>
+
+            <!-- Jarvis Optimization Result Banner -->
+            <div id="jarvisPlanningResultBox" class="hidden bg-white rounded-2xl p-6 border-2 border-orange-300 shadow-md space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-extrabold text-base text-orange-700 flex items-center gap-2">
+                        <i data-lucide="bot" class="w-5 h-5"></i>
+                        <span>Otimização Inteligente Aplicada pelo Jarvis</span>
+                    </h3>
+                    <button onclick="document.getElementById('jarvisPlanningResultBox').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+                <div id="jarvisPlanningResultContent" class="text-sm text-slate-700 leading-relaxed"></div>
+            </div>
+
+            <!-- Totals Summary -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 border-l-4 border-l-blue-600">
+                    <p class="text-xs font-bold text-slate-500 uppercase">Total Planejado (Meta)</p>
+                    <h4 id="planSumPlanned" class="text-2xl font-extrabold text-blue-700 mt-1">R$ 0,00</h4>
+                </div>
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 border-l-4 border-l-orange-500">
+                    <p class="text-xs font-bold text-slate-500 uppercase">Gasto Realizado no Mês</p>
+                    <h4 id="planSumActual" class="text-2xl font-extrabold text-orange-600 mt-1">R$ 0,00</h4>
+                </div>
+                <div class="bg-white rounded-2xl p-5 border border-slate-200/80 border-l-4 border-l-emerald-500">
+                    <p class="text-xs font-bold text-slate-500 uppercase">Disponível no Orçamento</p>
+                    <h4 id="planSumRemaining" class="text-2xl font-extrabold text-emerald-600 mt-1">R$ 0,00</h4>
+                </div>
+            </div>
+
+            <!-- Planning Categories Table -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                                <th class="py-3.5 px-5">Categoria</th>
+                                <th class="py-3.5 px-4 text-right">Base Mês Anterior</th>
+                                <th class="py-3.5 px-4 text-right">Meta Planejada (Editável)</th>
+                                <th class="py-3.5 px-4 text-right">Gasto Realizado</th>
+                                <th class="py-3.5 px-5 w-64">Progresso & Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="planningTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- ABA 4: VIAGENS                                            -->
+        <!-- ========================================================= -->
+        <section id="view-travel" class="hidden space-y-6">
+            <!-- Header & Toggle Form -->
+            <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-lg font-extrabold text-slate-900">Cofres & Planejamento de Viagens</h2>
+                    <p class="text-xs text-slate-500">Calcule exatamente quanto poupar por mês para viajar sem dívidas e gere roteiros econômicos com o Jarvis.</p>
+                </div>
+                <button onclick="document.getElementById('newTravelFormCard').classList.toggle('hidden')" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-blue-700 hover:opacity-95 text-white text-xs sm:text-sm font-bold flex items-center gap-2 shadow-sm self-start sm:self-auto">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>Novo Projeto de Viagem</span>
+                </button>
+            </div>
+
+            <!-- New Travel Form -->
+            <div id="newTravelFormCard" class="hidden bg-white rounded-2xl p-6 border-2 border-blue-200 shadow-md">
+                <h3 class="font-extrabold text-base text-slate-900 mb-4">Cadastrar Novo Destino</h3>
+                <form onsubmit="addNewTravel(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Destino / Nome da Viagem</label>
+                        <input type="text" id="trvDest" placeholder="Ex: Férias Maceió, Buenos Aires, Gramado..." required class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Data Prevista</label>
+                        <input type="date" id="trvDate" required class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Meses Restantes</label>
+                        <input type="number" min="1" max="60" id="trvMonths" value="6" required class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Passagens (R$)</label>
+                        <input type="number" step="0.01" min="0" id="trvFlights" value="1800" required class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Hospedagem (R$)</label>
+                        <input type="number" step="0.01" min="0" id="trvHotel" value="2200" required class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Alimentação & Passeios (R$)</label>
+                        <input type="number" step="0.01" min="0" id="trvFood" value="1500" required class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Extras & Seguro (R$)</label>
+                        <input type="number" step="0.01" min="0" id="trvExtras" value="500" required class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2 text-sm">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Valor Já Guardado (R$)</label>
+                        <input type="number" step="0.01" min="0" id="trvSaved" value="0" required class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2 text-sm">
+                    </div>
+                    <div class="sm:col-span-2 flex items-end justify-end gap-2">
+                        <button type="button" onclick="document.getElementById('newTravelFormCard').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-100 text-sm font-semibold">Cancelar</button>
+                        <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 text-white text-sm font-bold">Criar Projeto de Viagem</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Travel Projects Grid -->
+            <div id="travelProjectsGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-6"></div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- ABA 5: INVESTIMENTOS                                      -->
+        <!-- ========================================================= -->
+        <section id="view-investments" class="hidden space-y-6">
+            <!-- Top Row: Emergency Fund + Jarvis Contribution Simulator -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Emergency Fund Coverage Card -->
+                <div class="bg-white rounded-2xl p-6 border border-slate-200/80 border-t-4 border-t-emerald-500 shadow-xs flex flex-col justify-between space-y-4">
+                    <div>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Segurança Financeira</span>
+                            <span id="invEmergencyStatusBadge" class="text-xs font-extrabold text-emerald-700">0% Coberto</span>
+                        </div>
+                        <h3 class="text-lg font-extrabold text-slate-900 mt-2">Meta Reserva de Emergência (6 Meses)</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">Calculada automaticamente sobre sua média mensal de gastos reais.</p>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200/70">
+                        <div>
+                            <span class="text-[11px] font-semibold text-slate-500 block">Meta Ideal (6x Gasto Médio)</span>
+                            <strong id="invEmergencyGoal" class="text-base sm:text-lg font-extrabold text-slate-900">R$ 0,00</strong>
+                        </div>
+                        <div>
+                            <span class="text-[11px] font-semibold text-slate-500 block">Reserva Atual em Liquidez</span>
+                            <strong id="invEmergencyCurrent" class="text-base sm:text-lg font-extrabold text-emerald-600">R$ 0,00</strong>
+                        </div>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <div class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden">
+                            <div id="invEmergencyProgressBar" class="h-full bg-gradient-to-r from-emerald-500 to-blue-600 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                        <p id="invEmergencyHelperText" class="text-xs text-slate-500"></p>
+                    </div>
+                </div>
+
+                <!-- Simulador de Aporte com Jarvis -->
+                <div class="bg-white rounded-2xl p-6 border border-slate-200/80 border-t-4 border-t-orange-500 shadow-xs flex flex-col justify-between space-y-4">
+                    <div>
+                        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-orange-100 text-orange-800">Rebalanceamento Inteligente</span>
+                        <h3 class="text-lg font-extrabold text-slate-900 mt-2">📊 Simulador de Aporte com Jarvis</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">Informe quanto deseja aportar este mês. O Jarvis calcula exatamente quanto comprar de cada ativo para atingir suas metas sem precisar vender nada.</p>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-2.5">
+                        <div class="relative flex-1">
+                            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">R$</span>
+                            <input type="number" id="simulatorAmountInput" value="1500" min="50" step="50" class="w-full pl-9 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-extrabold text-slate-900 focus:ring-2 focus:ring-orange-500 focus:outline-none">
+                        </div>
+                        <button onclick="runJarvisContributionSimulator()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-blue-700 hover:opacity-95 text-white text-xs sm:text-sm font-bold shadow-sm transition shrink-0">
+                            Simular Distribuição
+                        </button>
+                    </div>
+
+                    <div id="simulatorResultBox" class="p-3.5 rounded-xl bg-amber-50/80 border border-orange-200 text-xs text-slate-700 space-y-1.5 max-h-36 overflow-y-auto">
+                        Clique em <strong>Simular Distribuição</strong> para ver a ordem de compra ideal.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Portfolio Table & Add Asset Form -->
+            <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h3 class="font-extrabold text-base text-slate-900">Carteira Consolidada de Ativos</h3>
+                        <p class="text-xs text-slate-500">Acompanhe rentabilidade, proventos e recomendação automática de aporte.</p>
+                    </div>
+                    <button onclick="document.getElementById('newAssetForm').classList.toggle('hidden')" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-600 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 transition">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>Cadastrar Ativo</span>
+                    </button>
+                </div>
+
+                <!-- Add Asset Form -->
+                <form id="newAssetForm" onsubmit="addNewAsset(event)" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3 p-4 rounded-xl bg-slate-50 border border-slate-200">
+                    <div class="lg:col-span-2">
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Ativo</label>
+                        <input type="text" id="assetName" placeholder="Ex: Tesouro Selic 2029" required class="w-full rounded-lg bg-white border border-slate-200 px-3 py-2 text-xs font-medium">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Classe</label>
+                        <select id="assetClass" class="w-full rounded-lg bg-white border border-slate-200 px-2.5 py-2 text-xs font-medium">
+                            <option value="Renda Fixa (Liquidez)">Renda Fixa (Liquidez)</option>
+                            <option value="Tesouro Direto">Tesouro Direto</option>
+                            <option value="FIIs">FIIs</option>
+                            <option value="Ações Brasil">Ações Brasil</option>
+                            <option value="Exterior / ETFs">Exterior / ETFs</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Corretora</label>
+                        <input type="text" id="assetBroker" placeholder="Ex: Nubank / XP" required class="w-full rounded-lg bg-white border border-slate-200 px-3 py-2 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Valor Aplicado (R$)</label>
+                        <input type="number" step="0.01" min="0" id="assetInvested" placeholder="5000" required class="w-full rounded-lg bg-white border border-slate-200 px-3 py-2 text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">Proventos + Saldo Atual</label>
+                        <div class="flex gap-1.5">
+                            <input type="number" step="0.01" min="0" id="assetDividends" placeholder="Prov." value="0" required class="w-1/2 rounded-lg bg-white border border-slate-200 px-2 py-2 text-xs">
+                            <input type="number" step="0.01" min="0" id="assetCurrent" placeholder="Atual" required class="w-1/2 rounded-lg bg-white border border-slate-200 px-2 py-2 text-xs">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 mb-1">% Meta</label>
+                        <div class="flex gap-1.5">
+                            <input type="number" step="1" min="0" max="100" id="assetTargetPct" value="15" required class="w-full rounded-lg bg-white border border-slate-200 px-2.5 py-2 text-xs">
+                            <button type="submit" class="px-3 py-2 rounded-lg bg-emerald-600 text-white text-xs font-bold shrink-0">OK</button>
+                        </div>
+                    </div>
+                </form>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                                <th class="py-3 px-4">Ativo / Corretora</th>
+                                <th class="py-3 px-3">Classe</th>
+                                <th class="py-3 px-3 text-right">Aplicado</th>
+                                <th class="py-3 px-3 text-right">Proventos</th>
+                                <th class="py-3 px-3 text-right">Saldo Atual</th>
+                                <th class="py-3 px-3 text-right">Lucro & Rentab.</th>
+                                <th class="py-3 px-3 text-center">% Atual / Meta</th>
+                                <th class="py-3 px-3 text-center">Selo Ação</th>
+                                <th class="py-3 px-4 text-center">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="investmentsTableBody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- ABA 6: MANUAL & PUBLICAÇÃO                                -->
+        <!-- ========================================================= -->
+        <section id="view-manual" class="hidden space-y-6">
+            <!-- Hero Banner -->
+            <div class="bg-gradient-to-r from-blue-700 via-emerald-600 to-orange-500 rounded-2xl p-6 sm:p-8 text-white shadow-lg">
+                <div class="max-w-3xl space-y-2">
+                    <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-white/20 backdrop-blur-xs">Guia Oficial do Usuário & Produtor Digital</span>
+                    <h2 class="text-2xl sm:text-3xl font-black tracking-tight">Manual Completo do Finanças GB & Jarvis IA</h2>
+                    <p class="text-sm text-white/90 leading-relaxed">
+                        Aprenda a dominar todos os módulos da plataforma no seu dia a dia e veja como publicar gratuitamente no GitHub Pages ou vender como seu próprio produto digital.
+                    </p>
+                </div>
+            </div>
+
+            <!-- 2 Columns: Como Usar Cada Aba + Como Funciona o Jarvis -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Card 1: Guia das Abas -->
+                <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs space-y-4">
+                    <h3 class="font-extrabold text-lg text-slate-900 flex items-center gap-2">
+                        <span class="w-8 h-8 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center font-bold">1</span>
+                        <span>Como Usar Cada Módulo</span>
+                    </h3>
+                    <div class="space-y-3 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70">
+                            <strong class="text-blue-700 block mb-0.5">📊 Dashboard Executivo</strong>
+                            Central de inteligência. Filtre pelo ano inteiro ou por mês para ver Entradas, Saídas, Taxa de Poupança e gráficos comparativos atualizados na hora.
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70">
+                            <strong class="text-emerald-700 block mb-0.5">💸 Entradas & Saídas</strong>
+                            Cadastre seus ganhos e despesas. Use o botão <em>"Categorizar & Analisar com Jarvis"</em> para classificar automaticamente e receber uma avaliação de impacto no orçamento.
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70">
+                            <strong class="text-orange-600 block mb-0.5">📅 Planejamento Mensal (Memória Base)</strong>
+                            Guarda quanto você realmente gastou em cada categoria. Clique em <em>"Copiar Base Realizada do Mês Anterior"</em> para preencher o novo mês ou em <em>"Otimizar Próximo Mês com Jarvis"</em> para gerar metas com 10% de economia.
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70">
+                            <strong class="text-blue-700 block mb-0.5">✈️ Viagens & 📈 Investimentos</strong>
+                            Calcule aportes mensais para seus destinos com roteiros econômicos do Jarvis e acompanhe sua Reserva de Emergência (6x gasto médio) com o Simulador de Aporte.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 2: Arquitetura Híbrida do Jarvis + Modo Venda -->
+                <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs space-y-4">
+                    <h3 class="font-extrabold text-lg text-slate-900 flex items-center gap-2">
+                        <span class="w-8 h-8 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center font-bold">2</span>
+                        <span>Como Funciona o Jarvis IA & Privacidade</span>
+                    </h3>
+                    <div class="space-y-3 text-xs sm:text-sm text-slate-600 leading-relaxed">
+                        <p>
+                            O <strong>Jarvis IA</strong> foi construído com uma <strong>arquitetura híbrida de alta disponibilidade</strong>:
+                        </p>
+                        <ul class="space-y-2 list-disc pl-5">
+                            <li><strong>100% Funcional Offline ou Online:</strong> Mesmo sem configurar nenhuma chave externa, o motor analítico <em>Jarvis Smart Engine</em> lê todos os seus números reais do navegador e gera diagnósticos, cortes de gastos, roteiros e simulações instantâneas.</li>
+                            <li><strong>Integração Gemini Opcional:</strong> Se você publicar o site na internet e quiser conectar à nuvem do Google Gemini, basta clicar no ícone de engrenagem (⚙️) dentro do painel do Jarvis e colar uma chave gratuita do Google AI Studio.</li>
+                            <li><strong>Privacidade Total (localStorage):</strong> Todos os lançamentos ficam salvos exclusivamente no navegador de cada usuário. Se você vender o link ou o arquivo HTML para 500 clientes, cada cliente terá seus próprios dados isolados no dispositivo dele!</li>
+                        </ul>
+                        <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs">
+                            <strong>Dica para Divulgação / Venda:</strong> Use o botão <em>"Restaurar Exemplo"</em> no topo para gravar vídeos e tirar prints bonitos para sua página de vendas. Quando for entregar ao cliente ou começar o seu próprio controle, clique em <em>"Zerar Dados (Modo Venda)"</em>.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step-by-step GitHub Pages Hosting Guide -->
+            <div class="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200/80 shadow-xs space-y-5">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-black text-lg">3</div>
+                    <div>
+                        <h3 class="font-extrabold text-lg text-slate-900">Passo a Passo: Como Hospedar Grátis no GitHub Pages (Sem Saber Programar)</h3>
+                        <p class="text-xs text-slate-500">Transforme este arquivo em um link profissional na internet (ex: <code>seusite.github.io/financas-gb</code>) em menos de 3 minutos.</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
+                        <span class="inline-block px-2.5 py-0.5 rounded-lg bg-blue-700 text-white text-xs font-bold">Passo 1</span>
+                        <h4 class="font-bold text-sm text-slate-900">Salve o Arquivo HTML</h4>
+                        <p class="text-xs text-slate-600 leading-relaxed">
+                            Baixe ou salve o código desta plataforma no seu computador com o nome exato de <strong>index.html</strong>.
+                        </p>
+                    </div>
+
+                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
+                        <span class="inline-block px-2.5 py-0.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">Passo 2</span>
+                        <h4 class="font-bold text-sm text-slate-900">Crie um Repositório</h4>
+                        <p class="text-xs text-slate-600 leading-relaxed">
+                            Acesse <strong>github.com</strong>, crie uma conta gratuita e clique em <strong>New Repository</strong> com o nome <code>financas-gb</code> (marque como <em>Public</em>).
+                        </p>
+                    </div>
+
+                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
+                        <span class="inline-block px-2.5 py-0.5 rounded-lg bg-orange-500 text-white text-xs font-bold">Passo 3</span>
+                        <h4 class="font-bold text-sm text-slate-900">Envie o index.html</h4>
+                        <p class="text-xs text-slate-600 leading-relaxed">
+                            Dentro do repositório criado, clique em <strong>uploading an existing file</strong>, arraste o arquivo <code>index.html</code> e clique em <strong>Commit changes</strong>.
+                        </p>
+                    </div>
+
+                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
+                        <span class="inline-block px-2.5 py-0.5 rounded-lg bg-blue-700 text-white text-xs font-bold">Passo 4</span>
+                        <h4 class="font-bold text-sm text-slate-900">Ative o Link Público</h4>
+                        <p class="text-xs text-slate-600 leading-relaxed">
+                            Vá em <strong>Settings &rarr; Pages</strong>, em <em>Branch</em> escolha <strong>main</strong> e clique em <strong>Save</strong>. Em 1 minuto seu link oficial estará no ar!
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step-by-step Supabase 2-Computer Sync Guide -->
+            <div class="bg-white rounded-2xl p-6 sm:p-8 border-2 border-blue-200 shadow-xs space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center font-black text-lg">4</div>
+                        <div>
+                            <h3 class="font-extrabold text-lg text-slate-900">Sincronizar 2 Computadores em Tempo Real (Supabase Gratuito)</h3>
+                            <p class="text-xs text-slate-500">Permita que duas pessoas lancem gastos de computadores diferentes vendo os mesmos dados instantaneamente.</p>
+                        </div>
+                    </div>
+                    <button onclick="toggleSupabaseModal(true)" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-600 text-white text-xs font-bold shadow-xs transition">
+                        ☁️ Abrir Configuração Supabase
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-slate-600 leading-relaxed">
+                    <div class="p-4 rounded-2xl bg-blue-50/50 border border-blue-100 space-y-1.5">
+                        <strong class="text-blue-900 text-sm block">1. Crie o Projeto no Supabase</strong>
+                        <p>Acesse <strong>supabase.com</strong>, crie uma conta gratuita e clique em <strong>New Project</strong>. Depois abra o <strong>SQL Editor</strong> no menu lateral, cole o script SQL (disponível no botão <em>☁️ Nuvem Supabase</em>) e clique em <strong>Run</strong>.</p>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-emerald-50/50 border border-emerald-100 space-y-1.5">
+                        <strong class="text-emerald-900 text-sm block">2. Copie URL e Anon Key</strong>
+                        <p>No painel do Supabase, vá em <strong>Project Settings &rarr; API</strong>. Copie a <strong>Project URL</strong> e a chave pública <strong>anon / public</strong>. Você também pode colá-las direto na constante <code>DEFAULT_SUPABASE_CONFIG</code> do código antes de subir no GitHub.</p>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-orange-50/50 border border-orange-100 space-y-1.5">
+                        <strong class="text-orange-900 text-sm block">3. Use o Mesmo ID da Sala</strong>
+                        <p>Nos dois computadores, abra o site, clique em <strong>☁️ Nuvem Supabase</strong>, informe a URL, a chave e o mesmo <strong>ID da Sala</strong> (ex: <code>financas-gb-principal</code>). Qualquer lançamento aparecerá no outro PC em tempo real!</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // =========================================================================
+        // 0. CONFIGURAÇÃO EDITÁVEL DO SUPABASE (OPCIONAL FIXAR ANTES DO GITHUB PAGES)
+        // =========================================================================
+        // Se quiser que o site já abra conectado automaticamente sem precisar digitar
+        // as chaves na tela, preencha 'url' e 'anonKey' abaixo antes de publicar:
+        const DEFAULT_SUPABASE_CONFIG = {
+            url: "https://ohtoyyrqhcwcwyahdqog.supabase.co"
+            anonKey: "sb_publishable_BCqLHF8vcYyd9y1ffId6yg_X16MJEy-"
+            roomId: "carteira-gb-2026" // Mesmo ID nos 2 computadores para compartilhar dados
+        };
+
+        const SUPABASE_CONFIG_KEY = 'financas_gb_supabase_cfg_v1';
+        let supabaseClient = null;
+        let supabaseRealtimeChannel = null;
+        let supabasePollInterval = null;
+        let lastKnownCloudTimestamp = null;
+        let isApplyingCloudUpdate = false;
+
+        // =========================================================================
+        // 1. CONSTANTS, CATEGORIES & STATE MANAGEMENT (localStorage: 'financas_gb_v1')
+        // =========================================================================
+        const STORAGE_KEY = 'financas_gb_v1';
+
+        const EXPENSE_CATEGORIES = [
+            'Moradia & Contas',
+            'Alimentação & Mercado',
+            'Transporte & Combustível',
+            'Saúde & Bem-Estar',
+            'Lazer & Restaurantes',
+            'Educação & Assinaturas',
+            'Compras & Vestuário',
+            'Aportes & Viagens'
+        ];
+
+        const INCOME_CATEGORIES = [
+            'Salário / Pró-Labore',
+            'Freelance / Renda Extra',
+            'Dividendos & Rendimentos',
+            'Reembolsos / Outros'
+        ];
+
+        const MONTH_LABELS = {
+            '2026-01': 'Janeiro 2026',
+            '2026-02': 'Fevereiro 2026',
+            '2026-03': 'Março 2026',
+            '2026-04': 'Abril 2026',
+            '2026-05': 'Maio 2026',
+            '2026-06': 'Junho 2026',
+            '2026-07': 'Julho 2026',
+            '2026-08': 'Agosto 2026',
+            '2026-09': 'Setembro 2026',
+            '2026-10': 'Outubro 2026',
+            '2026-11': 'Novembro 2026',
+            '2026-12': 'Dezembro 2026'
+        };
+
+        function getDemoState() {
+            return {
+                selectedPeriod: '2026-03',
+                planningMonth: '2026-03',
+                customApiKey: '',
+                transactions: [
+                    // Janeiro 2026
+                    { id: 'tx1', date: '2026-01-05', month: '2026-01', type: 'income', category: 'Salário / Pró-Labore', description: 'Salário Mensal Líquido', amount: 8800.00, payment: 'Transferência / TED', status: 'Pago' },
+                    { id: 'tx2', date: '2026-01-10', month: '2026-01', type: 'expense', category: 'Moradia & Contas', description: 'Aluguel + Condomínio + Internet', amount: 2650.00, payment: 'Pix', status: 'Pago' },
+                    { id: 'tx3', date: '2026-01-14', month: '2026-01', type: 'expense', category: 'Alimentação & Mercado', description: 'Supermercado Mensal + Feira', amount: 1340.00, payment: 'Cartão de Crédito', status: 'Pago' },
+                    { id: 'tx4', date: '2026-01-18', month: '2026-01', type: 'expense', category: 'Transporte & Combustível', description: 'Combustível e Estacionamento', amount: 590.00, payment: 'Cartão de Débito', status: 'Pago' },
+                    { id: 'tx5', date: '2026-01-22', month: '2026-01', type: 'expense', category: 'Lazer & Restaurantes', description: 'Jantar e Cinema', amount: 620.00, payment: 'Cartão de Crédito', status: 'Pago' },
+                    { id: 'tx6', date: '2026-01-25', month: '2026-01', type: 'expense', category: 'Saúde & Bem-Estar', description: 'Academia + Farmácia', amount: 350.00, payment: 'Cartão de Crédito', status: 'Pago' },
+                    { id: 'tx7', date: '2026-01-28', month: '2026-01', type: 'expense', category: 'Aportes & Viagens', description: 'Aporte Mensal Carteira + Viagem', amount: 1600.00, payment: 'Pix', status: 'Pago' },
+
+                    // Fevereiro 2026
+                    { id: 'tx8', date: '2026-02-05', month: '2026-02', type: 'income', category: 'Salário / Pró-Labore', description: 'Salário Mensal Líquido', amount: 8800.00, payment: 'Transferência / TED', status: 'Pago' },
+                    { id: 'tx9', date: '2026-02-11', month: '2026-02', type: 'income', category: 'Freelance / Renda Extra', description: 'Projeto Consultoria Extra', amount: 1500.00, payment: 'Pix', status: 'Pago' },
+                    { id: 'tx10', date: '2026-02-10', month: '2026-02', type: 'expense', category: 'Moradia & Contas', description: 'Aluguel + Condomínio + Luz', amount: 2720.00, payment: 'Pix', status: 'Pago' },
+                    { id: 'tx11', date: '2026-02-15', month: '2026-02', type: 'expense', category: 'Alimentação & Mercado', description: 'Supermercado Assaí', amount: 1420.00, payment: 'Cartão de Crédito', status: 'Pago' },
+                    { id: 'tx12', date: '2026-02-18', month: '2026-02', type: 'expense', category: 'Lazer & Restaurantes', description: 'Passeio Feriado + Restaurantes', amount: 940.00, payment: 'Cartão de Crédito', status: 'Pago' },
+                    { id: 'tx13', date: '2026-02-20', month: '2026-02', type: 'expense', category: 'Transporte & Combustível', description: 'Combustível + Pedágio', amount: 610.00, payment: 'Cartão de Débito', status: 'Pago' },
+                    { id: 'tx14', date: '2026-02-24', month: '2026-02', type: 'expense', category: 'Saúde & Bem-Estar', description: 'Academia + Suplementos', amount: 380.00, payment: 'Cartão de Crédito', status: 'Pago' },
+                    { id: 'tx15', date: '2026-02-27', month: '2026-02', type: 'expense', category: 'Aportes & Viagens', description: 'Aporte Tesouro + Cofre Nordeste', amount: 1900.00, payment: 'Pix', status: 'Pago' },
+
+                    // Março 2026
+                    { id: 'tx16', date: '2026-03-05', month: '2026-03', type: 'income', category: 'Salário / Pró-Labore', description: 'Salário Mensal Líquido', amount: 8800.00, payment: 'Transferência / TED', status: 'Pago' },
+                    { id: 'tx17', date: '2026-03-08', month: '2026-03', type: 'income', category: 'Dividendos & Rendimentos', description: 'Dividendos FIIs e Ações', amount: 390.00, payment: 'Transferência / TED', status: 'Pago' },
+                    { id: 'tx18', date: '2026-03-10', month: '2026-03', type: 'expense', category: 'Moradia & Contas', description: 'Aluguel + Condomínio + Água/Luz', amount: 2690.00, payment: 'Pix', status: 'Pago' },
+                    { id: 'tx19', date: '2026-03-12', month: '2026-03', type: 'expense', category: 'Alimentação & Mercado', description: 'Supermercado + Açougue', amount: 1210.00, payment: 'Cartão de Crédito', status: 'Pago' },
+                    { id: 'tx20', date: '2026-03-15', month: '2026-03', type: 'expense', category: 'Transporte & Combustível', description: 'Combustível Shell + Uber', amount: 510.00, payment: 'Cartão de Crédito', status: 'Pago' },
+                    { id: 'tx21', date: '2026-03-17', month: '2026-03', type: 'expense', category: 'Lazer & Restaurantes', description: 'Restaurante + Cafeteria', amount: 540.00, payment: 'Cartão de Crédito', status: 'Pago' },
+                    { id: 'tx22', date: '2026-03-20', month: '2026-03', type: 'expense', category: 'Saúde & Bem-Estar', description: 'Academia + Consulta', amount: 360.00, payment: 'Pix', status: 'Pago' },
+                    { id: 'tx23', date: '2026-03-22', month: '2026-03', type: 'expense', category: 'Educação & Assinaturas', description: 'Cursos Online + Streamings', amount: 390.00, payment: 'Cartão de Crédito', status: 'Pendente' },
+                    { id: 'tx24', date: '2026-03-25', month: '2026-03', type: 'expense', category: 'Aportes & Viagens', description: 'Aporte Mensal Carteira GB', amount: 1750.00, payment: 'Pix', status: 'Pago' }
+                ],
+                monthlyBudgets: {
+                    '2026-01': { 'Moradia & Contas': 2700, 'Alimentação & Mercado': 1350, 'Transporte & Combustível': 600, 'Saúde & Bem-Estar': 400, 'Lazer & Restaurantes': 650, 'Educação & Assinaturas': 420, 'Compras & Vestuário': 300, 'Aportes & Viagens': 1600 },
+                    '2026-02': { 'Moradia & Contas': 2750, 'Alimentação & Mercado': 1400, 'Transporte & Combustível': 620, 'Saúde & Bem-Estar': 400, 'Lazer & Restaurantes': 800, 'Educação & Assinaturas': 420, 'Compras & Vestuário': 350, 'Aportes & Viagens': 1900 },
+                    '2026-03': { 'Moradia & Contas': 2750, 'Alimentação & Mercado': 1350, 'Transporte & Combustível': 600, 'Saúde & Bem-Estar': 400, 'Lazer & Restaurantes': 600, 'Educação & Assinaturas': 420, 'Compras & Vestuário': 300, 'Aportes & Viagens': 1800 }
+                },
+                travels: [
+                    {
+                        id: 'trv1',
+                        destination: 'Férias Nordeste (Maragogi & Porto de Galinhas)',
+                        date: '2026-10-15',
+                        monthsRemaining: 7,
+                        flights: 2400.00,
+                        hotel: 2600.00,
+                        food: 1800.00,
+                        extras: 600.00,
+                        saved: 3900.00,
+                        jarvisPlan: ''
+                    },
+                    {
+                        id: 'trv2',
+                        destination: 'Inverno em Gramado & Canela (Serra Gaúcha)',
+                        date: '2026-07-12',
+                        monthsRemaining: 4,
+                        flights: 1200.00,
+                        hotel: 1700.00,
+                        food: 1100.00,
+                        extras: 400.00,
+                        saved: 2950.00,
+                        jarvisPlan: ''
+                    }
+                ],
+                investments: [
+                    { id: 'inv1', name: 'CDB Liquidez Diária 102% CDI (Reserva)', assetClass: 'Renda Fixa (Liquidez)', broker: 'Nubank / Itaú', invested: 22000.00, dividends: 2450.00, current: 24450.00, targetPct: 45 },
+                    { id: 'inv2', name: 'Tesouro IPCA+ 2035', assetClass: 'Tesouro Direto', broker: 'XP Investimentos', invested: 10000.00, dividends: 1180.00, current: 11180.00, targetPct: 20 },
+                    { id: 'inv3', name: 'Carteira FIIs (HGLG11, MXRF11, KNCR11)', assetClass: 'FIIs', broker: 'BTG Pactual', invested: 9200.00, dividends: 890.00, current: 9850.00, targetPct: 15 },
+                    { id: 'inv4', name: 'Ações Dividendos (ITUB4, BBAS3, WEGE3)', assetClass: 'Ações Brasil', broker: 'BTG Pactual', invested: 5800.00, dividends: 520.00, current: 6650.00, targetPct: 12 },
+                    { id: 'inv5', name: 'ETF S&P 500 (IVVB11)', assetClass: 'Exterior / ETFs', broker: 'XP Investimentos', invested: 3200.00, dividends: 0.00, current: 3820.00, targetPct: 8 }
+                ]
+            };
+        }
+
+        function getEmptySaleState() {
+            const emptyBudgets = {};
+            Object.keys(MONTH_LABELS).forEach(m => {
+                emptyBudgets[m] = {};
+                EXPENSE_CATEGORIES.forEach(c => emptyBudgets[m][c] = 0);
+            });
+            return {
+                selectedPeriod: '2026-03',
+                planningMonth: '2026-03',
+                customApiKey: appState?.customApiKey || '',
+                transactions: [],
+                monthlyBudgets: emptyBudgets,
+                travels: [],
+                investments: []
+            };
+        }
+
+        let appState = loadAppState();
+        let groupedChartInstance = null;
+        let doughnutChartInstance = null;
+
+        function loadAppState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) return JSON.parse(saved);
+            } catch (e) {
+                console.warn('Falha ao ler localStorage, carregando demo.');
+            }
+            return getDemoState();
+        }
+
+        function saveAppState() {
+            try {
+                appState.lastUpdated = new Date().toISOString();
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                showToast('Aviso: não foi possível salvar no navegador.', 'error');
+            }
+            if (!isApplyingCloudUpdate) {
+                pushStateToSupabase();
+            }
+        }
+
+        // =========================================================================
+        // 1B. SUPABASE REALTIME & POLLING CLOUD SYNC ENGINE
+        // =========================================================================
+        function getSupabaseConfig() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(SUPABASE_CONFIG_KEY) || 'null');
+                if (saved && saved.url && saved.anonKey) {
+                    return {
+                        url: saved.url.trim(),
+                        anonKey: saved.anonKey.trim(),
+                        roomId: (saved.roomId || DEFAULT_SUPABASE_CONFIG.roomId).trim()
+                    };
+                }
+            } catch (e) {}
+            if (DEFAULT_SUPABASE_CONFIG.url && DEFAULT_SUPABASE_CONFIG.anonKey) {
+                return {
+                    url: DEFAULT_SUPABASE_CONFIG.url.trim(),
+                    anonKey: DEFAULT_SUPABASE_CONFIG.anonKey.trim(),
+                    roomId: (DEFAULT_SUPABASE_CONFIG.roomId || 'financas-gb-principal').trim()
+                };
+            }
+            return { url: '', anonKey: '', roomId: DEFAULT_SUPABASE_CONFIG.roomId };
+        }
+
+        function setCloudStatusBadge(status) {
+            const badge = document.getElementById('cloudStatusBadge');
+            if (!badge) return;
+            if (status === 'synced') {
+                badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-200';
+                badge.textContent = '🟢 Nuvem Sincronizada';
+            } else if (status === 'syncing') {
+                badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-100 text-blue-800 border border-blue-200';
+                badge.textContent = '🔵 Sincronizando...';
+            } else {
+                badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-orange-100 text-orange-800 border border-orange-200';
+                badge.textContent = '🟠 Modo Local';
+            }
+        }
+
+        function toggleSupabaseModal(open) {
+            const modal = document.getElementById('supabaseModal');
+            if (open) {
+                const cfg = getSupabaseConfig();
+                document.getElementById('sbUrlInput').value = cfg.url || '';
+                document.getElementById('sbAnonKeyInput').value = cfg.anonKey || '';
+                document.getElementById('sbRoomIdInput').value = cfg.roomId || 'financas-gb-principal';
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                lucide.createIcons();
+            } else {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        function copySupabaseSQL() {
+            const sqlText = document.getElementById('supabaseSqlSnippet').textContent;
+            const temp = document.createElement('textarea');
+            temp.value = sqlText;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            document.body.removeChild(temp);
+            showToast('Script SQL copiado! Cole no SQL Editor do Supabase.', 'success');
+        }
+
+        async function saveAndConnectSupabase() {
+            const url = document.getElementById('sbUrlInput').value.trim();
+            const anonKey = document.getElementById('sbAnonKeyInput').value.trim();
+            const roomId = document.getElementById('sbRoomIdInput').value.trim() || 'financas-gb-principal';
+
+            if (!url || !anonKey) {
+                showToast('Preencha a Project URL e a Anon Public Key do Supabase.', 'error');
+                return;
+            }
+
+            localStorage.setItem(SUPABASE_CONFIG_KEY, JSON.stringify({ url, anonKey, roomId }));
+            toggleSupabaseModal(false);
+            await initSupabaseSync(true);
+        }
+
+        function disconnectSupabase() {
+            localStorage.removeItem(SUPABASE_CONFIG_KEY);
+            if (supabaseRealtimeChannel && supabaseClient) {
+                supabaseClient.removeChannel(supabaseRealtimeChannel);
+            }
+            if (supabasePollInterval) clearInterval(supabasePollInterval);
+            supabaseClient = null;
+            setCloudStatusBadge('local');
+            toggleSupabaseModal(false);
+            showToast('Desconectado da nuvem. Operando em Modo Local.', 'info');
+        }
+
+        async function testSupabaseConnection() {
+            const url = document.getElementById('sbUrlInput').value.trim();
+            const anonKey = document.getElementById('sbAnonKeyInput').value.trim();
+            const infoBox = document.getElementById('sbModalStatusInfo');
+
+            if (!url || !anonKey || !window.supabase) {
+                infoBox.innerHTML = '<span class="text-rose-600 font-bold">Informe URL e Anon Key válidas.</span>';
+                return;
+            }
+
+            infoBox.innerHTML = '<span class="text-blue-700 font-bold">Testando conexão com Supabase...</span>';
+            try {
+                const tempClient = window.supabase.createClient(url, anonKey);
+                const { error } = await tempClient.from('financas_dados').select('id').limit(1);
+                if (error) {
+                    infoBox.innerHTML = `<span class="text-rose-600 font-bold">Erro: ${error.message}. Rode o Script SQL abaixo no Supabase!</span>`;
+                } else {
+                    infoBox.innerHTML = '<span class="text-emerald-700 font-bold">✅ Conexão perfeita e tabela financas_dados encontrada!</span>';
+                }
+            } catch (err) {
+                infoBox.innerHTML = `<span class="text-rose-600 font-bold">Falha de rede: ${err.message}</span>`;
+            }
+        }
+
+        async function forceManualSync() {
+            const cfg = getSupabaseConfig();
+            if (!cfg.url || !cfg.anonKey) {
+                await saveAndConnectSupabase();
+                return;
+            }
+            setCloudStatusBadge('syncing');
+            await pullStateFromSupabase(true);
+            await pushStateToSupabase();
+            showToast('Sincronização manual concluída!', 'success');
+        }
+
+        async function pushStateToSupabase() {
+            const cfg = getSupabaseConfig();
+            if (!supabaseClient || !cfg.url || !cfg.anonKey) return;
+
+            try {
+                setCloudStatusBadge('syncing');
+                const nowIso = new Date().toISOString();
+                const { error } = await supabaseClient
+                    .from('financas_dados')
+                    .upsert({
+                        id: cfg.roomId,
+                        conteudo: appState,
+                        updated_at: nowIso
+                    }, { onConflict: 'id' });
+
+                if (!error) {
+                    lastKnownCloudTimestamp = nowIso;
+                    setCloudStatusBadge('synced');
+                } else {
+                    setCloudStatusBadge('local');
+                }
+            } catch (e) {
+                setCloudStatusBadge('local');
+            }
+        }
+
+        async function pullStateFromSupabase(notifyOnPull = false) {
+            const cfg = getSupabaseConfig();
+            if (!supabaseClient || !cfg.url || !cfg.anonKey) return false;
+
+            try {
+                const { data, error } = await supabaseClient
+                    .from('financas_dados')
+                    .select('conteudo, updated_at')
+                    .eq('id', cfg.roomId)
+                    .maybeSingle();
+
+                if (error) {
+                    setCloudStatusBadge('local');
+                    return false;
+                }
+
+                if (data && data.conteudo) {
+                    if (!lastKnownCloudTimestamp || data.updated_at !== lastKnownCloudTimestamp) {
+                        lastKnownCloudTimestamp = data.updated_at;
+                        isApplyingCloudUpdate = true;
+                        appState = { ...getDemoState(), ...data.conteudo };
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                        document.getElementById('dashboardPeriodSelect').value = appState.selectedPeriod;
+                        document.getElementById('planningMonthSelect').value = appState.planningMonth;
+                        refreshAllViews();
+                        isApplyingCloudUpdate = false;
+                        if (notifyOnPull) {
+                            showToast('☁️ Dados atualizados automaticamente da nuvem!', 'info');
+                        }
+                    }
+                    setCloudStatusBadge('synced');
+                    return true;
+                } else {
+                    // Sala ainda não existe na nuvem: envia estado inicial
+                    await pushStateToSupabase();
+                    return true;
+                }
+            } catch (e) {
+                setCloudStatusBadge('local');
+                return false;
+            }
+        }
+
+        async function initSupabaseSync(showFeedback = false) {
+            const cfg = getSupabaseConfig();
+            if (!cfg.url || !cfg.anonKey || !window.supabase) {
+                setCloudStatusBadge('local');
+                return;
+            }
+
+            try {
+                setCloudStatusBadge('syncing');
+                supabaseClient = window.supabase.createClient(cfg.url, cfg.anonKey);
+
+                // 1. Puxa estado atual da nuvem
+                const ok = await pullStateFromSupabase(false);
+                if (!ok) {
+                    if (showFeedback) showToast('Não foi possível acessar a tabela financas_dados. Verifique o SQL.', 'error');
+                    return;
+                }
+
+                // 2. Inscreve no canal Realtime (postgres_changes)
+                if (supabaseRealtimeChannel) {
+                    supabaseClient.removeChannel(supabaseRealtimeChannel);
+                }
+                supabaseRealtimeChannel = supabaseClient
+                    .channel('financas-sync')
+                    .on(
+                        'postgres_changes',
+                        { event: '*', schema: 'public', table: 'financas_dados', filter: `id=eq.${cfg.roomId}` },
+                        (payload) => {
+                            if (payload.new && payload.new.conteudo && payload.new.updated_at !== lastKnownCloudTimestamp) {
+                                lastKnownCloudTimestamp = payload.new.updated_at;
+                                isApplyingCloudUpdate = true;
+                                appState = { ...getDemoState(), ...payload.new.conteudo };
+                                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                                refreshAllViews();
+                                isApplyingCloudUpdate = false;
+                                setCloudStatusBadge('synced');
+                                showToast('☁️ Atualização recebida do outro computador!', 'info');
+                            }
+                        }
+                    )
+                    .subscribe();
+
+                // 3. Verificação periódica a cada 8 segundos pelo updated_at
+                if (supabasePollInterval) clearInterval(supabasePollInterval);
+                supabasePollInterval = setInterval(() => {
+                    pullStateFromSupabase(true);
+                }, 8000);
+
+                if (showFeedback) {
+                    showToast(`Conectado à sala "${cfg.roomId}" no Supabase!`, 'success');
+                }
+            } catch (e) {
+                setCloudStatusBadge('local');
+            }
+        }
+
+        // =========================================================================
+        // 2. HYBRID JARVIS AI ENGINE (GEMINI API + JARVIS SMART ENGINE FALLBACK)
+        // =========================================================================
+        function formatBRL(val) {
+            return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(val) || 0);
+        }
+
+        function buildRealDataSummary() {
+            const period = appState.selectedPeriod;
+            const txs = period === 'ALL'
+                ? appState.transactions
+                : appState.transactions.filter(t => t.month === period);
+
+            const income = txs.filter(t => t.type === 'income').reduce((s, t) => s + Number(t.amount), 0);
+            const expense = txs.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0);
+            const balance = income - expense;
+            const savingsRate = income > 0 ? ((income - expense) / income) * 100 : 0;
+
+            const byCat = {};
+            txs.filter(t => t.type === 'expense').forEach(t => {
+                byCat[t.category] = (byCat[t.category] || 0) + Number(t.amount);
+            });
+            const sortedCats = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+
+            const totalInvested = appState.investments.reduce((s, i) => s + Number(i.current), 0);
+            const liquidReserve = appState.investments
+                .filter(i => i.assetClass === 'Renda Fixa (Liquidez)')
+                .reduce((s, i) => s + Number(i.current), 0);
+
+            const avgMonthlyExp = getAverageMonthlyExpense();
+            const emergencyGoal = avgMonthlyExp * 6;
+            const totalTravelSaved = appState.travels.reduce((s, t) => s + Number(t.saved), 0);
+            const totalTravelGoal = appState.travels.reduce((s, t) => s + Number(t.flights) + Number(t.hotel) + Number(t.food) + Number(t.extras), 0);
+
+            return {
+                periodLabel: period === 'ALL' ? 'Ano Completo 2026' : MONTH_LABELS[period],
+                income,
+                expense,
+                balance,
+                savingsRate,
+                sortedCats,
+                totalInvested,
+                liquidReserve,
+                avgMonthlyExp,
+                emergencyGoal,
+                totalTravelSaved,
+                totalTravelGoal
+            };
+        }
+
+        // Local deterministic + analytical engine that NEVER fails
+        function runJarvisSmartEngine(taskType, payload = {}) {
+            const stats = buildRealDataSummary();
+
+            if (taskType === 'categorize') {
+                const desc = (payload.description || '').toLowerCase();
+                const amount = Number(payload.amount) || 0;
+                let detectedType = payload.type || 'expense';
+                let detectedCat = 'Compras & Vestuário';
+
+                if (/sal[aá]rio|pr[oó]-labore|pagamento empresa|holerite/.test(desc)) {
+                    detectedType = 'income';
+                    detectedCat = 'Salário / Pró-Labore';
+                } else if (/freela|extra|venda|comiss[aã]o|b[oô]nus|servi[cç]o/.test(desc)) {
+                    detectedType = 'income';
+                    detectedCat = 'Freelance / Renda Extra';
+                } else if (/dividendo|rendimento|juros|fii|jcp|resgate/.test(desc)) {
+                    detectedType = 'income';
+                    detectedCat = 'Dividendos & Rendimentos';
+                } else if (/reembolso|estorno|devolu[cç][aã]o/.test(desc)) {
+                    detectedType = 'income';
+                    detectedCat = 'Reembolsos / Outros';
+                } else if (/aluguel|condom[ií]nio|luz|energia|[aá]gua|internet|iptu|g[aá]s/.test(desc)) {
+                    detectedType = 'expense';
+                    detectedCat = 'Moradia & Contas';
+                } else if (/mercado|supermercado|assa[ií]|carrefour|feira|padaria|a[cç]ougue|hortifruti/.test(desc)) {
+                    detectedType = 'expense';
+                    detectedCat = 'Alimentação & Mercado';
+                } else if (/uber|99|combust[ií]vel|gasolina|etanol|posto|shell|ipiranga|ped[aá]gio|estacionamento|metr[oô]/.test(desc)) {
+                    detectedType = 'expense';
+                    detectedCat = 'Transporte & Combustível';
+                } else if (/academia|smartfit|farm[aá]cia|m[eé]dico|consulta|exame|dentista|plano de sa[uú]de|suplemento/.test(desc)) {
+                    detectedType = 'expense';
+                    detectedCat = 'Saúde & Bem-Estar';
+                } else if (/restaurante|ifood|lanche|pizza|cinema|show|bar|caf[eé]|outback|lazer/.test(desc)) {
+                    detectedType = 'expense';
+                    detectedCat = 'Lazer & Restaurantes';
+                } else if (/curso|faculdade|livro|netflix|spotify|assinatura|ingl[eê]s|escola/.test(desc)) {
+                    detectedType = 'expense';
+                    detectedCat = 'Educação & Assinaturas';
+                } else if (/aporte|investimento|tesouro|cdb|viagem|hotel|passagem/.test(desc)) {
+                    detectedType = 'expense';
+                    detectedCat = 'Aportes & Viagens';
+                }
+
+                const pctIncome = stats.income > 0 ? ((amount / stats.income) * 100).toFixed(1) : 0;
+                const impactNote = detectedType === 'income'
+                    ? `Excelente reforço de caixa! Esse valor representa +${pctIncome}% sobre sua receita do período.`
+                    : amount > 0
+                        ? `Esse lançamento representa ${pctIncome}% da sua receita no período (${stats.periodLabel}). ${amount > 800 ? 'Valor relevante: certifique-se de que está dentro da meta da categoria.' : 'Impacto moderado e controlado no orçamento.'}`
+                        : 'Informe o valor para que eu calcule o percentual exato de impacto na sua renda.';
+
+                return {
+                    type: detectedType,
+                    category: detectedCat,
+                    feedback: `Classifiquei automaticamente como <strong>${detectedType === 'income' ? 'Entrada' : 'Saída'} &rarr; ${detectedCat}</strong>. ${impactNote}`
+                };
+            }
+
+            if (taskType === 'diagnostico' || taskType === 'executive_opinion') {
+                const topCat = stats.sortedCats[0] ? `${stats.sortedCats[0][0]} (${formatBRL(stats.sortedCats[0][1])})` : 'Nenhuma despesa lançada';
+                const reserveMonths = stats.avgMonthlyExp > 0 ? (stats.liquidReserve / stats.avgMonthlyExp).toFixed(1) : '0.0';
+                const healthLabel = stats.savingsRate >= 20 ? 'Saudável e Acima da Meta 🟢' : stats.savingsRate > 0 ? 'Positiva, mas com margem para otimizar 🟠' : 'Atenção: Fluxo Negativo 🔴';
+
+                return `<strong>📊 Diagnóstico Executivo (${stats.periodLabel}):</strong><br>
+• <strong>Saúde Financeira:</strong> ${healthLabel} — Sua taxa de poupança está em <strong>${stats.savingsRate.toFixed(1)}%</strong> (Entradas de <strong>${formatBRL(stats.income)}</strong> contra Saídas de <strong>${formatBRL(stats.expense)}</strong>, gerando saldo de <strong>${formatBRL(stats.balance)}</strong>).<br>
+• <strong>Maior Centro de Custo:</strong> Sua categoria de maior peso é <strong>${topCat}</strong>.<br>
+• <strong>Proteção & Patrimônio:</strong> Você possui <strong>${formatBRL(stats.totalInvested)}</strong> investidos, sendo <strong>${formatBRL(stats.liquidReserve)}</strong> em liquidez imediata (cobrindo <strong>${reserveMonths} meses</strong> do seu custo de vida médio de ${formatBRL(stats.avgMonthlyExp)}/mês).<br>
+• <strong>Recomendação Jarvis:</strong> ${stats.balance > 0 ? `Direcione <strong>${formatBRL(stats.balance * 0.7)}</strong> para seus ativos abaixo da meta na aba Investimentos e <strong>${formatBRL(stats.balance * 0.3)}</strong> para seus cofres de viagem.` : 'Revise a aba Planejamento Mensal para ajustar categorias variáveis e recuperar o superávit.'}`;
+            }
+
+            if (taskType === 'economizar') {
+                const variableCats = ['Lazer & Restaurantes', 'Alimentação & Mercado', 'Compras & Vestuário', 'Educação & Assinaturas', 'Transporte & Combustível'];
+                const candidates = stats.sortedCats.filter(([cat]) => variableCats.includes(cat));
+                const targetCut = stats.expense * 0.15;
+
+                if (candidates.length === 0) {
+                    return `Ainda não há despesas variáveis registradas em ${stats.periodLabel}. Assim que você lançar seus gastos em <strong>Entradas & Saídas</strong>, eu identificarei exatamente onde cortar 15%!`;
+                }
+
+                const lines = candidates.slice(0, 3).map(([cat, val]) => {
+                    const save15 = val * 0.15;
+                    return `• <strong>${cat}:</strong> Gasto atual de ${formatBRL(val)} &rarr; Reduzindo 15%, você economiza <strong>${formatBRL(save15)}/mês</strong> (novo teto: ${formatBRL(val - save15)}).`;
+                }).join('<br>');
+
+                return `<strong>✂️ Plano Jarvis para Economizar 15% (${formatBRL(targetCut)}/mês):</strong><br>${lines}<br><br>💡 <em>Dica prática:</em> Vá na aba <strong>Planejamento Mensal</strong> e clique em <strong>"Otimizar Próximo Mês com Jarvis"</strong> para aplicar esses cortes automaticamente!`;
+            }
+
+            if (taskType === 'investir') {
+                const available = Math.max(0, stats.balance);
+                if (appState.investments.length === 0) {
+                    return `Você ainda não cadastrou ativos na aba <strong>Investimentos</strong>. Comece criando uma reserva em <strong>Renda Fixa (Liquidez)</strong> até atingir <strong>${formatBRL(stats.emergencyGoal)}</strong> (6 meses de despesas).`;
+                }
+                const underTarget = appState.investments
+                    .map(a => {
+                        const pct = stats.totalInvested > 0 ? (Number(a.current) / stats.totalInvested) * 100 : 0;
+                        return { ...a, currentPct: pct, gap: Number(a.targetPct) - pct };
+                    })
+                    .filter(a => a.gap > 0)
+                    .sort((a, b) => b.gap - a.gap);
+
+                const topBuy = underTarget[0];
+                return `<strong>📈 Estratégia de Aporte Jarvis:</strong><br>
+• <strong>Saldo disponível no período:</strong> ${formatBRL(available)} | <strong>Patrimônio atual:</strong> ${formatBRL(stats.totalInvested)}.<br>
+• <strong>Prioridade nº 1:</strong> ${topBuy ? `Aportar em <strong>${topBuy.name}</strong> (${topBuy.assetClass}), que está com <strong>${topBuy.currentPct.toFixed(1)}%</strong> da carteira frente à meta de <strong>${topBuy.targetPct}%</strong>.` : 'Sua carteira está perfeitamente alinhada às metas percentuais!'}<br>
+• <strong>Reserva de Emergência:</strong> Você já cobriu <strong>${stats.emergencyGoal > 0 ? Math.min(100, (stats.liquidReserve / stats.emergencyGoal) * 100).toFixed(0) : 100}%</strong> da meta ideal de ${formatBRL(stats.emergencyGoal)}.`;
+            }
+
+            if (taskType === 'viagens') {
+                if (appState.travels.length === 0) {
+                    return `Você ainda não tem projetos na aba <strong>Viagens</strong>. Cadastre seu próximo destino para que eu calcule o aporte mensal ideal!`;
+                }
+                const trvLines = appState.travels.map(t => {
+                    const total = Number(t.flights) + Number(t.hotel) + Number(t.food) + Number(t.extras);
+                    const faltam = Math.max(0, total - Number(t.saved));
+                    const mensal = faltam / Math.max(1, Number(t.monthsRemaining));
+                    return `• <strong>${t.destination}:</strong> Faltam <strong>${formatBRL(faltam)}</strong> em ${t.monthsRemaining} meses &rarr; Guarde <strong>${formatBRL(mensal)}/mês</strong>.`;
+                }).join('<br>');
+
+                return `<strong>✈️ Radar de Viagens Jarvis:</strong><br>${trvLines}<br><br>Total acumulado nos cofres: <strong>${formatBRL(stats.totalTravelSaved)}</strong> de <strong>${formatBRL(stats.totalTravelGoal)}</strong> planejados.`;
+            }
+
+            // Free-form chat fallback using user's real numbers
+            return `Analisei seus dados reais de <strong>${stats.periodLabel}</strong>:<br>
+• <strong>Entradas:</strong> ${formatBRL(stats.income)} | <strong>Saídas:</strong> ${formatBRL(stats.expense)} | <strong>Saldo:</strong> ${formatBRL(stats.balance)}<br>
+• <strong>Patrimônio Investido:</strong> ${formatBRL(stats.totalInvested)} | <strong>Cofres de Viagem:</strong> ${formatBRL(stats.totalTravelSaved)}<br><br>
+Sobre sua pergunta (<em>"${payload.userQuery || ''}"</em>): Com uma taxa de poupança de <strong>${stats.savingsRate.toFixed(1)}%</strong>, recomendo manter seus gastos fixos abaixo de 50% da renda, automatizar seus aportes logo no dia do pagamento e usar o botão de otimização na aba <strong>Planejamento Mensal</strong> para ganhar previsibilidade no próximo mês.`;
+        }
+
+        // Unified Hybrid Function: Tries Gemini API first (with short timeout), falls back smoothly to Jarvis Smart Engine
+        async function askJarvisAI(promptContext, taskType = 'chat', payload = {}) {
+            const apiKey = (appState.customApiKey || "").trim();
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            // Attempt external Gemini API call with a 4.5s timeout so the user never waits forever if offline/GitHub Pages without key
+            try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 4500);
+
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    signal: controller.signal,
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: promptContext }] }],
+                        systemInstruction: {
+                            parts: [{ text: 'Você é o Jarvis, consultor financeiro inteligente da plataforma Finanças GB. Responda sempre em Português do Brasil, de forma objetiva, amigável, prática e baseada nos números reais fornecidos.' }]
+                        }
+                    })
+                });
+                clearTimeout(timeoutId);
+
+                if (response.ok) {
+                    const data = await response.json();
+                    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (text) {
+                        if (taskType === 'categorize') {
+                            // Also extract structured fields via local matcher so category/type dropdowns always update reliably
+                            const localMatch = runJarvisSmartEngine('categorize', payload);
+                            return {
+                                type: localMatch.type,
+                                category: localMatch.category,
+                                feedback: text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                            };
+                        }
+                        return text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+                    }
+                }
+            } catch (err) {
+                // Silent fallback to Jarvis Smart Engine so offline / GitHub Pages works 100% seamlessly
+            }
+
+            return runJarvisSmartEngine(taskType, payload);
+        }
+
+        // =========================================================================
+        // 3. UI UTILITIES (TOAST, MODAL, TABS, CSV EXPORT, RESET)
+        // =========================================================================
+        function showToast(msg, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const el = document.createElement('div');
+            const styles = {
+                success: 'bg-emerald-600 text-white border-emerald-500',
+                error: 'bg-rose-600 text-white border-rose-500',
+                info: 'bg-blue-700 text-white border-blue-600'
+            };
+            el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-xl border text-xs sm:text-sm font-semibold transform transition-all duration-300 translate-y-2 opacity-0 ${styles[type] || styles.info}`;
+            el.innerHTML = msg;
+            container.appendChild(el);
+            requestAnimationFrame(() => el.classList.remove('translate-y-2', 'opacity-0'));
+            setTimeout(() => {
+                el.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => el.remove(), 300);
+            }, 3600);
+        }
+
+        function showConfirmModal(title, message, onConfirm) {
+            const modal = document.getElementById('confirmModal');
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmMessage').textContent = message;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            const close = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            };
+            document.getElementById('confirmCancelBtn').onclick = close;
+            document.getElementById('confirmAcceptBtn').onclick = () => {
+                close();
+                onConfirm();
+            };
+        }
+
+        function confirmZeroDataMode() {
+            showConfirmModal(
+                'Zerar Dados (Modo Venda / Uso Limpo)',
+                'Isso limpará todos os lançamentos, metas, viagens e investimentos atuais para você começar do zero ou divulgar a plataforma limpa. Deseja continuar?',
+                () => {
+                    appState = getEmptySaleState();
+                    saveAppState();
+                    refreshAllViews();
+                    showToast('Plataforma zerada e pronta para uso limpo / venda!', 'success');
+                }
+            );
+        }
+
+        function confirmRestoreDemo() {
+            showConfirmModal(
+                'Restaurar Dados de Exemplo',
+                'Isso carregará os dados realistas de Janeiro, Fevereiro e Março de 2026 para demonstração. Deseja continuar?',
+                () => {
+                    const keepKey = appState.customApiKey || '';
+                    appState = getDemoState();
+                    appState.customApiKey = keepKey;
+                    saveAppState();
+                    document.getElementById('dashboardPeriodSelect').value = appState.selectedPeriod;
+                    document.getElementById('planningMonthSelect').value = appState.planningMonth;
+                    refreshAllViews();
+                    showToast('Dados de exemplo restaurados com sucesso!', 'success');
+                }
+            );
+        }
+
+        function switchTab(tabId) {
+            const tabs = ['dashboard', 'transactions', 'planning', 'travel', 'investments', 'manual'];
+            tabs.forEach(t => {
+                const section = document.getElementById(`view-${t}`);
+                const btn = document.getElementById(`tab-${t}`);
+                if (t === tabId) {
+                    section.classList.remove('hidden');
+                    btn.className = 'tab-btn shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-2 bg-blue-700 text-white shadow-sm transition';
+                } else {
+                    section.classList.add('hidden');
+                    btn.className = 'tab-btn shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 text-slate-600 hover:bg-white hover:text-slate-900 transition';
+                }
+            });
+            if (tabId === 'dashboard') renderDashboardCharts();
+        }
+
+        function exportToCSV() {
+            const headers = ['Data', 'Mes', 'Tipo', 'Categoria', 'Descricao', 'Valor_BRL', 'Pagamento', 'Status'];
+            const rows = appState.transactions.map(t => [
+                t.date,
+                t.month,
+                t.type === 'income' ? 'Entrada' : 'Saida',
+                `"${t.category}"`,
+                `"${t.description.replace(/"/g, '""')}"`,
+                Number(t.amount).toFixed(2).replace('.', ','),
+                `"${t.payment}"`,
+                t.status
+            ]);
+            const csv = '\uFEFF' + [headers.join(';'), ...rows.map(r => r.join(';'))].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Financas_GB_Planilha_${appState.selectedPeriod}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Arquivo Excel (.CSV) exportado com sucesso!', 'success');
+        }
+
+        // =========================================================================
+        // 4. ABA 1: DASHBOARD LOGIC & CHARTS
+        // =========================================================================
+        function handlePeriodChange(val) {
+            appState.selectedPeriod = val;
+            saveAppState();
+            renderDashboard();
+        }
+
+        function getAverageMonthlyExpense() {
+            const monthsWithExp = {};
+            appState.transactions.filter(t => t.type === 'expense').forEach(t => {
+                monthsWithExp[t.month] = (monthsWithExp[t.month] || 0) + Number(t.amount);
+            });
+            const vals = Object.values(monthsWithExp);
+            if (vals.length === 0) return 0;
+            return vals.reduce((a, b) => a + b, 0) / vals.length;
+        }
+
+        function renderDashboard() {
+            const stats = buildRealDataSummary();
+
+            document.getElementById('kpi-income').textContent = formatBRL(stats.income);
+            document.getElementById('kpi-expense').textContent = formatBRL(stats.expense);
+            document.getElementById('kpi-balance').textContent = formatBRL(stats.balance);
+            document.getElementById('kpi-savings-rate').textContent = `${stats.savingsRate.toFixed(1)}%`;
+            document.getElementById('kpi-invested').textContent = formatBRL(stats.totalInvested);
+            document.getElementById('kpi-travel').textContent = formatBRL(stats.totalTravelSaved);
+
+            document.getElementById('kpi-period-label-1').textContent = stats.periodLabel;
+            document.getElementById('kpi-period-label-2').textContent = stats.periodLabel;
+            document.getElementById('categoryChartPeriodLabel').textContent = `Distribuição em ${stats.periodLabel}`;
+
+            renderDashboardCharts();
+            renderAnnualConsolidatedTable();
+            // Auto-populate executive opinion locally right away
+            document.getElementById('jarvisExecutiveOpinionContent').innerHTML = runJarvisSmartEngine('executive_opinion');
+        }
+
+        function renderAnnualConsolidatedTable() {
+            const tbody = document.getElementById('annualConsolidatedBody');
+            if (!tbody) return;
+
+            tbody.innerHTML = Object.entries(MONTH_LABELS).map(([mKey, mName]) => {
+                const inc = appState.transactions.filter(t => t.month === mKey && t.type === 'income').reduce((s, t) => s + Number(t.amount), 0);
+                const exp = appState.transactions.filter(t => t.month === mKey && t.type === 'expense').reduce((s, t) => s + Number(t.amount), 0);
+                const bal = inc - exp;
+
+                const budgetObj = appState.monthlyBudgets[mKey] || {};
+                const baseBudget = Object.values(budgetObj).reduce((s, v) => s + Number(v || 0), 0);
+                const diffBase = baseBudget - exp;
+                const committedPct = inc > 0 ? (exp / inc) * 100 : 0;
+
+                let diag = '<span class="text-slate-400">Sem movimento</span>';
+                if (inc > 0 || exp > 0) {
+                    if (bal >= 0 && committedPct <= 80) {
+                        diag = '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">🟢 Excelente</span>';
+                    } else if (bal >= 0) {
+                        diag = '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">🟠 Alerta</span>';
+                    } else {
+                        diag = '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold">🔴 Déficit</span>';
+                    }
+                }
+
+                return `
+                    <tr class="hover:bg-slate-50/80 transition">
+                        <td class="py-2.5 px-4 font-bold text-slate-800 whitespace-nowrap">${mName}</td>
+                        <td class="py-2.5 px-3 text-right font-semibold text-emerald-600">${formatBRL(inc)}</td>
+                        <td class="py-2.5 px-3 text-right font-semibold text-orange-600">${formatBRL(exp)}</td>
+                        <td class="py-2.5 px-3 text-right font-extrabold ${bal >= 0 ? 'text-blue-700' : 'text-rose-600'}">${formatBRL(bal)}</td>
+                        <td class="py-2.5 px-3 text-right text-slate-600">${formatBRL(baseBudget)}</td>
+                        <td class="py-2.5 px-3 text-right font-semibold ${diffBase >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${baseBudget > 0 ? formatBRL(diffBase) : '—'}</td>
+                        <td class="py-2.5 px-3 text-center font-bold text-slate-700">${inc > 0 ? committedPct.toFixed(0) + '%' : '—'}</td>
+                        <td class="py-2.5 px-4 whitespace-nowrap">${diag}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        async function refreshDashboardJarvisOpinion() {
+            const btn = document.getElementById('refreshJarvisOpinionBtn');
+            const orig = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Jarvis Analisando...</span>`;
+            lucide.createIcons();
+
+            const stats = buildRealDataSummary();
+            const prompt = `Gere um parecer executivo curto (4 tópicos) para o Finanças GB sobre ${stats.periodLabel}: Entradas ${formatBRL(stats.income)}, Saídas ${formatBRL(stats.expense)}, Saldo ${formatBRL(stats.balance)}, Investido ${formatBRL(stats.totalInvested)}, Viagens ${formatBRL(stats.totalTravelSaved)}.`;
+            const reply = await askJarvisAI(prompt, 'executive_opinion');
+            document.getElementById('jarvisExecutiveOpinionContent').innerHTML = reply;
+
+            btn.disabled = false;
+            btn.innerHTML = orig;
+            lucide.createIcons();
+            showToast('Parecer Executivo atualizado pelo Jarvis!', 'success');
+        }
+
+        function renderDashboardCharts() {
+            // 1. Grouped Bar Chart (Jan - Jun 2026)
+            const months = ['2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06'];
+            const shortLabels = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun'];
+
+            const incomeSeries = months.map(m =>
+                appState.transactions.filter(t => t.month === m && t.type === 'income').reduce((s, t) => s + Number(t.amount), 0)
+            );
+            const expenseSeries = months.map(m =>
+                appState.transactions.filter(t => t.month === m && t.type === 'expense' && t.category !== 'Aportes & Viagens').reduce((s, t) => s + Number(t.amount), 0)
+            );
+            const investSeries = months.map(m =>
+                appState.transactions.filter(t => t.month === m && t.type === 'expense' && t.category === 'Aportes & Viagens').reduce((s, t) => s + Number(t.amount), 0)
+            );
+
+            const ctxBar = document.getElementById('groupedCashflowChart').getContext('2d');
+            if (groupedChartInstance) groupedChartInstance.destroy();
+
+            groupedChartInstance = new Chart(ctxBar, {
+                type: 'bar',
+                data: {
+                    labels: shortLabels,
+                    datasets: [
+                        { label: 'Entradas (Verde)', data: incomeSeries, backgroundColor: '#10B981', borderRadius: 6 },
+                        { label: 'Saídas (Laranja)', data: expenseSeries, backgroundColor: '#F97316', borderRadius: 6 },
+                        { label: 'Investimentos/Viagens (Azul)', data: investSeries, backgroundColor: '#1D4ED8', borderRadius: 6 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: '#475569', font: { weight: '600' } } },
+                        y: { grid: { color: 'rgba(148,163,184,0.18)' }, ticks: { color: '#475569' } }
+                    }
+                }
+            });
+
+            // 2. Doughnut Chart (Gastos por Categoria)
+            const stats = buildRealDataSummary();
+            const catLabels = stats.sortedCats.map(c => c[0]);
+            const catData = stats.sortedCats.map(c => c[1]);
+
+            const ctxDoughnut = document.getElementById('categoryDoughnutChart').getContext('2d');
+            if (doughnutChartInstance) doughnutChartInstance.destroy();
+
+            doughnutChartInstance = new Chart(ctxDoughnut, {
+                type: 'doughnut',
+                data: {
+                    labels: catLabels.length ? catLabels : ['Sem gastos no período'],
+                    datasets: [{
+                        data: catData.length ? catData : [1],
+                        backgroundColor: catData.length
+                            ? ['#1D4ED8', '#10B981', '#F97316', '#0284C7', '#059669', '#EA580C', '#3B82F6', '#F59E0B']
+                            : ['#E2E8F0'],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '66%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { boxWidth: 10, padding: 10, font: { size: 11, family: 'Inter' }, color: '#334155' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // =========================================================================
+        // 5. ABA 2: ENTRADAS & SAÍDAS + JARVIS CATEGORIZATION
+        // =========================================================================
+        function populateTxCategories() {
+            const type = document.getElementById('txType').value;
+            const list = type === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+            document.getElementById('txCategory').innerHTML = list.map(c => `<option value="${c}">${c}</option>`).join('');
+        }
+
+        async function categorizeTransactionWithJarvis() {
+            const description = document.getElementById('txDescription').value.trim();
+            const amount = document.getElementById('txAmount').value;
+            const type = document.getElementById('txType').value;
+
+            if (!description) {
+                showToast('Digite uma descrição primeiro para o Jarvis analisar!', 'info');
+                return;
+            }
+
+            const btn = document.getElementById('jarvisCategorizeBtn');
+            const orig = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<span>⏳ Jarvis Analisando...</span>`;
+
+            const prompt = `Categorize este lançamento brasileiro: Descrição="${description}", Valor=R$${amount || 0}. Responda em 2 frases sobre o impacto no orçamento.`;
+            const result = await askJarvisAI(prompt, 'categorize', { description, amount, type });
+
+            if (result && result.type) {
+                document.getElementById('txType').value = result.type;
+                populateTxCategories();
+                document.getElementById('txCategory').value = result.category;
+            }
+
+            const box = document.getElementById('jarvisTxFeedbackBox');
+            document.getElementById('jarvisTxFeedbackText').innerHTML = result.feedback || result;
+            box.classList.remove('hidden');
+
+            btn.disabled = false;
+            btn.innerHTML = orig;
+            showToast('Jarvis categorizou e analisou o lançamento!', 'success');
+        }
+
+        function addNewTransaction(event) {
+            event.preventDefault();
+            const date = document.getElementById('txDate').value;
+            const month = date.slice(0, 7);
+            const type = document.getElementById('txType').value;
+            const category = document.getElementById('txCategory').value;
+            const description = document.getElementById('txDescription').value.trim();
+            const amount = parseFloat(document.getElementById('txAmount').value);
+            const payment = document.getElementById('txPayment').value;
+            const status = document.getElementById('txStatus').value;
+
+            appState.transactions.unshift({
+                id: 'tx_' + Date.now(),
+                date,
+                month,
+                type,
+                category,
+                description,
+                amount,
+                payment,
+                status
+            });
+
+            saveAppState();
+            document.getElementById('txDescription').value = '';
+            document.getElementById('txAmount').value = '';
+            document.getElementById('jarvisTxFeedbackBox').classList.add('hidden');
+            refreshAllViews();
+            showToast('Lançamento adicionado com sucesso!', 'success');
+        }
+
+        function toggleTransactionStatus(id) {
+            const tx = appState.transactions.find(t => t.id === id);
+            if (!tx) return;
+            tx.status = tx.status === 'Pago' ? 'Pendente' : 'Pago';
+            saveAppState();
+            renderTransactionsTable();
+            showToast(`Status alterado para ${tx.status}.`, 'info');
+        }
+
+        function deleteTransaction(id) {
+            showConfirmModal('Excluir Lançamento', 'Deseja realmente excluir este lançamento?', () => {
+                appState.transactions = appState.transactions.filter(t => t.id !== id);
+                saveAppState();
+                refreshAllViews();
+                showToast('Lançamento excluído.', 'info');
+            });
+        }
+
+        function renderTransactionsTable() {
+            const search = document.getElementById('txSearchFilter').value.toLowerCase();
+            const typeF = document.getElementById('txTypeFilter').value;
+            const monthF = document.getElementById('txMonthFilter').value;
+
+            const filtered = appState.transactions
+                .filter(t => {
+                    if (typeF !== 'ALL' && t.type !== typeF) return false;
+                    if (monthF !== 'ALL' && t.month !== monthF) return false;
+                    if (search && !t.description.toLowerCase().includes(search) && !t.category.toLowerCase().includes(search)) return false;
+                    return true;
+                })
+                .sort((a, b) => b.date.localeCompare(a.date));
+
+            document.getElementById('txCountLabel').textContent = `${filtered.length} lançamento(s)`;
+            const tbody = document.getElementById('transactionsTableBody');
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-400">Nenhum lançamento encontrado.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(t => {
+                const isInc = t.type === 'income';
+                const dateBR = t.date.split('-').reverse().join('/');
+                return `
+                    <tr class="hover:bg-amber-50/40 transition">
+                        <td class="py-3.5 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">${dateBR}</td>
+                        <td class="py-3.5 px-4 font-bold text-slate-800">${t.description}</td>
+                        <td class="py-3.5 px-4">
+                            <span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">${t.category}</span>
+                        </td>
+                        <td class="py-3.5 px-4 text-xs text-slate-500">${t.payment}</td>
+                        <td class="py-3.5 px-4">
+                            <button onclick="toggleTransactionStatus('${t.id}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold transition ${t.status === 'Pago' ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200' : 'bg-orange-100 text-orange-800 hover:bg-orange-200'}">
+                                ${t.status === 'Pago' ? '✅ Pago' : '⏳ Pendente'}
+                            </button>
+                        </td>
+                        <td class="py-3.5 px-4 text-right font-extrabold whitespace-nowrap ${isInc ? 'text-emerald-600' : 'text-orange-600'}">
+                            ${isInc ? '+' : '-'} ${formatBRL(t.amount)}
+                        </td>
+                        <td class="py-3.5 px-5 text-center">
+                            <button onclick="deleteTransaction('${t.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Excluir">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        // =========================================================================
+        // 6. ABA 3: PLANEJAMENTO MENSAL (MEMÓRIA BASE & OTIMIZAÇÃO JARVIS)
+        // =========================================================================
+        function getPrevMonth(mKey) {
+            const [y, m] = mKey.split('-').map(Number);
+            if (m === 1) return null;
+            return `${y}-${String(m - 1).padStart(2, '0')}`;
+        }
+
+        function getNextMonth(mKey) {
+            const [y, m] = mKey.split('-').map(Number);
+            if (m === 12) return null;
+            return `${y}-${String(m + 1).padStart(2, '0')}`;
+        }
+
+        function ensureBudgetMonth(mKey) {
+            if (!appState.monthlyBudgets[mKey]) {
+                const prev = getPrevMonth(mKey);
+                appState.monthlyBudgets[mKey] = prev && appState.monthlyBudgets[prev]
+                    ? { ...appState.monthlyBudgets[prev] }
+                    : Object.fromEntries(EXPENSE_CATEGORIES.map(c => [c, 500]));
+                saveAppState();
+            }
+        }
+
+        function handlePlanningMonthChange(val) {
+            appState.planningMonth = val;
+            saveAppState();
+            renderPlanningView();
+        }
+
+        function updatePlannedCategoryMeta(category, val) {
+            const m = appState.planningMonth;
+            ensureBudgetMonth(m);
+            appState.monthlyBudgets[m][category] = Math.max(0, parseFloat(val) || 0);
+            saveAppState();
+            renderPlanningView();
+        }
+
+        function copyPreviousMonthBase() {
+            const m = appState.planningMonth;
+            const prev = getPrevMonth(m);
+            if (!prev) {
+                showToast('Janeiro é o primeiro mês do ano na base.', 'info');
+                return;
+            }
+            ensureBudgetMonth(m);
+            EXPENSE_CATEGORIES.forEach(cat => {
+                const prevActual = appState.transactions
+                    .filter(t => t.month === prev && t.type === 'expense' && t.category === cat)
+                    .reduce((s, t) => s + Number(t.amount), 0);
+                appState.monthlyBudgets[m][cat] = prevActual > 0 ? prevActual : (appState.monthlyBudgets[prev]?.[cat] || 0);
+            });
+            saveAppState();
+            renderPlanningView();
+            showToast(`Base realizada de ${MONTH_LABELS[prev]} copiada para ${MONTH_LABELS[m]}!`, 'success');
+        }
+
+        function optimizeNextMonthWithJarvis() {
+            const currentM = appState.planningMonth;
+            const nextM = getNextMonth(currentM);
+            if (!nextM) {
+                showToast('Dezembro é o último mês do calendário atual.', 'info');
+                return;
+            }
+
+            ensureBudgetMonth(currentM);
+            ensureBudgetMonth(nextM);
+
+            const variableCats = ['Alimentação & Mercado', 'Transporte & Combustível', 'Lazer & Restaurantes', 'Educação & Assinaturas', 'Compras & Vestuário'];
+            const adjustments = [];
+            let totalSaved = 0;
+
+            EXPENSE_CATEGORIES.forEach(cat => {
+                const actual = appState.transactions
+                    .filter(t => t.month === currentM && t.type === 'expense' && t.category === cat)
+                    .reduce((s, t) => s + Number(t.amount), 0);
+                const baseVal = actual > 0 ? actual : Number(appState.monthlyBudgets[currentM][cat] || 0);
+
+                if (variableCats.includes(cat) && baseVal > 0) {
+                    const optimized = Math.round(baseVal * 0.90); // 10% intelligent savings
+                    const diff = baseVal - optimized;
+                    totalSaved += diff;
+                    appState.monthlyBudgets[nextM][cat] = optimized;
+                    adjustments.push(`• <strong>${cat}:</strong> de ${formatBRL(baseVal)} &rarr; <strong>${formatBRL(optimized)}</strong> (-10%)`);
+                } else {
+                    appState.monthlyBudgets[nextM][cat] = baseVal;
+                }
+            });
+
+            appState.planningMonth = nextM;
+            document.getElementById('planningMonthSelect').value = nextM;
+            saveAppState();
+            renderPlanningView();
+
+            const box = document.getElementById('jarvisPlanningResultBox');
+            document.getElementById('jarvisPlanningResultContent').innerHTML = `
+                <p class="mb-2">Criei o orçamento otimizado de <strong>${MONTH_LABELS[nextM]}</strong> usando o histórico real de <strong>${MONTH_LABELS[currentM]}</strong> e aplicando uma meta inteligente de economia de <strong>10%</strong> nas categorias variáveis (economia projetada de <strong class="text-emerald-700">${formatBRL(totalSaved)}</strong>):</p>
+                <div class="space-y-1 text-xs">${adjustments.join('<br>')}</div>
+            `;
+            box.classList.remove('hidden');
+            showToast(`Planejamento de ${MONTH_LABELS[nextM]} otimizado pelo Jarvis!`, 'success');
+        }
+
+        function renderPlanningView() {
+            const m = appState.planningMonth;
+            const prev = getPrevMonth(m);
+            ensureBudgetMonth(m);
+
+            let sumPlanned = 0;
+            let sumActual = 0;
+
+            const tbody = document.getElementById('planningTableBody');
+            tbody.innerHTML = EXPENSE_CATEGORIES.map(cat => {
+                const prevActual = prev
+                    ? appState.transactions.filter(t => t.month === prev && t.type === 'expense' && t.category === cat).reduce((s, t) => s + Number(t.amount), 0)
+                    : 0;
+                const planned = Number(appState.monthlyBudgets[m][cat] || 0);
+                const actual = appState.transactions
+                    .filter(t => t.month === m && t.type === 'expense' && t.category === cat)
+                    .reduce((s, t) => s + Number(t.amount), 0);
+
+                sumPlanned += planned;
+                sumActual += actual;
+
+                const pct = planned > 0 ? (actual / planned) * 100 : (actual > 0 ? 100 : 0);
+                const barWidth = Math.min(100, pct);
+
+                let barColor = 'bg-emerald-500';
+                let badge = `<span class="text-[11px] font-bold text-emerald-700">${pct.toFixed(0)}% usado</span>`;
+                if (pct > 100) {
+                    barColor = 'bg-rose-600';
+                    badge = `<span class="text-[11px] font-extrabold text-rose-600">Estourou (${pct.toFixed(0)}%)</span>`;
+                } else if (pct >= 80) {
+                    barColor = 'bg-orange-500';
+                    badge = `<span class="text-[11px] font-bold text-orange-600">Atenção (${pct.toFixed(0)}%)</span>`;
+                }
+
+                return `
+                    <tr class="hover:bg-slate-50/70 transition">
+                        <td class="py-3.5 px-5 font-bold text-slate-800">${cat}</td>
+                        <td class="py-3.5 px-4 text-right text-xs font-semibold text-slate-500">${prev ? formatBRL(prevActual) : '—'}</td>
+                        <td class="py-3.5 px-4 text-right">
+                            <input type="number" step="10" min="0" value="${planned}" onchange="updatePlannedCategoryMeta('${cat}', this.value)" class="w-28 rounded-xl bg-amber-50 border border-orange-200 px-3 py-1.5 text-right text-sm font-extrabold text-slate-900 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                        </td>
+                        <td class="py-3.5 px-4 text-right font-bold text-slate-800">${formatBRL(actual)}</td>
+                        <td class="py-3.5 px-5">
+                            <div class="flex justify-between items-center mb-1">${badge}</div>
+                            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                                <div class="h-full ${barColor} rounded-full transition-all" style="width: ${barWidth}%"></div>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            document.getElementById('planSumPlanned').textContent = formatBRL(sumPlanned);
+            document.getElementById('planSumActual').textContent = formatBRL(sumActual);
+            const rem = sumPlanned - sumActual;
+            const remEl = document.getElementById('planSumRemaining');
+            remEl.textContent = formatBRL(rem);
+            remEl.className = `text-2xl font-extrabold mt-1 ${rem >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+        }
+
+        // =========================================================================
+        // 7. ABA 4: VIAGENS + ROTEIRO & ECONOMIA COM JARVIS
+        // =========================================================================
+        function addNewTravel(event) {
+            event.preventDefault();
+            appState.travels.push({
+                id: 'trv_' + Date.now(),
+                destination: document.getElementById('trvDest').value.trim(),
+                date: document.getElementById('trvDate').value,
+                monthsRemaining: Math.max(1, parseInt(document.getElementById('trvMonths').value) || 6),
+                flights: parseFloat(document.getElementById('trvFlights').value) || 0,
+                hotel: parseFloat(document.getElementById('trvHotel').value) || 0,
+                food: parseFloat(document.getElementById('trvFood').value) || 0,
+                extras: parseFloat(document.getElementById('trvExtras').value) || 0,
+                saved: parseFloat(document.getElementById('trvSaved').value) || 0,
+                jarvisPlan: ''
+            });
+            saveAppState();
+            event.target.reset();
+            document.getElementById('newTravelFormCard').classList.add('hidden');
+            refreshAllViews();
+            showToast('Projeto de viagem criado!', 'success');
+        }
+
+        function depositTravel(id, amount) {
+            const trv = appState.travels.find(t => t.id === id);
+            if (!trv) return;
+            trv.saved = Number(trv.saved) + amount;
+            saveAppState();
+            refreshAllViews();
+            showToast(`+ ${formatBRL(amount)} adicionado ao cofre de ${trv.destination}!`, 'success');
+        }
+
+        function deleteTravel(id) {
+            showConfirmModal('Excluir Viagem', 'Deseja remover este projeto de viagem?', () => {
+                appState.travels = appState.travels.filter(t => t.id !== id);
+                saveAppState();
+                refreshAllViews();
+                showToast('Projeto de viagem removido.', 'info');
+            });
+        }
+
+        async function generateJarvisTravelPlan(id) {
+            const trv = appState.travels.find(t => t.id === id);
+            if (!trv) return;
+
+            const btn = document.getElementById(`trv-jarvis-btn-${id}`);
+            const orig = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<span>⏳ Gerando Roteiro...</span>`;
+
+            const total = Number(trv.flights) + Number(trv.hotel) + Number(trv.food) + Number(trv.extras);
+            const dailyFood = (Number(trv.food) / 5).toFixed(2);
+            const fallbackPlan = `<strong>✈️ Roteiro & Economia Jarvis (${trv.destination}):</strong><br>
+• <strong>Divisão Diária Sugerida (base 5 dias):</strong> Reserve <strong>${formatBRL(dailyFood)}/dia</strong> para alimentação e passeios locais.<br>
+• <strong>Passagens (${formatBRL(trv.flights)}):</strong> Ative alertas de preço 60 a 90 dias antes e evite voos de sexta à noite ou domingo à tarde (economia média de 18%).<br>
+• <strong>Hospedagem & Extras:</strong> Priorize acomodações com café da manhã incluso e reserve os ${formatBRL(trv.extras)} extras em moeda local ou Pix para evitar taxas de cartão.`;
+
+            const prompt = `Crie dicas curtas de economia e divisão diária de gastos para a viagem "${trv.destination}" com orçamento total de ${formatBRL(total)} (Passagens ${formatBRL(trv.flights)}, Hotel ${formatBRL(trv.hotel)}, Alimentação ${formatBRL(trv.food)}).`;
+            let reply = await askJarvisAI(prompt, 'chat', { userQuery: prompt });
+            if (!reply || reply.includes('Analisei seus dados reais')) {
+                reply = fallbackPlan;
+            }
+
+            trv.jarvisPlan = reply;
+            saveAppState();
+            renderTravelView();
+            showToast('Roteiro e dicas de economia gerados pelo Jarvis!', 'success');
+        }
+
+        function renderTravelView() {
+            const grid = document.getElementById('travelProjectsGrid');
+            if (appState.travels.length === 0) {
+                grid.innerHTML = `<div class="lg:col-span-2 bg-white rounded-2xl p-10 text-center border border-slate-200 text-slate-400">Nenhum projeto de viagem cadastrado. Clique em <strong>"Novo Projeto de Viagem"</strong> acima!</div>`;
+                return;
+            }
+
+            grid.innerHTML = appState.travels.map(t => {
+                const total = Number(t.flights) + Number(t.hotel) + Number(t.food) + Number(t.extras);
+                const saved = Number(t.saved);
+                const missing = Math.max(0, total - saved);
+                const monthlyIdeal = missing / Math.max(1, Number(t.monthsRemaining));
+                const pct = total > 0 ? Math.min(100, (saved / total) * 100) : 100;
+
+                return `
+                    <div class="bg-white rounded-2xl p-6 border border-slate-200/80 border-t-4 border-t-blue-600 shadow-xs flex flex-col justify-between space-y-5">
+                        <div>
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <span class="text-[11px] font-bold uppercase text-orange-600">Data: ${t.date.split('-').reverse().join('/')} • ${t.monthsRemaining} meses restantes</span>
+                                    <h3 class="text-lg font-extrabold text-slate-900 mt-0.5">${t.destination}</h3>
+                                </div>
+                                <button onclick="deleteTravel('${t.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 transition" title="Excluir">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4 text-xs">
+                                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                                    <span class="text-slate-400 block">Passagens</span>
+                                    <strong class="text-slate-800">${formatBRL(t.flights)}</strong>
+                                </div>
+                                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                                    <span class="text-slate-400 block">Hospedagem</span>
+                                    <strong class="text-slate-800">${formatBRL(t.hotel)}</strong>
+                                </div>
+                                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                                    <span class="text-slate-400 block">Alim./Passeios</span>
+                                    <strong class="text-slate-800">${formatBRL(t.food)}</strong>
+                                </div>
+                                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                                    <span class="text-slate-400 block">Extras</span>
+                                    <strong class="text-slate-800">${formatBRL(t.extras)}</strong>
+                                </div>
+                            </div>
+
+                            <div class="mt-5 space-y-2">
+                                <div class="flex justify-between text-xs font-bold">
+                                    <span class="text-emerald-600">Guardado: ${formatBRL(saved)}</span>
+                                    <span class="text-slate-600">Orçamento Total: ${formatBRL(total)} (${pct.toFixed(0)}%)</span>
+                                </div>
+                                <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                                    <div class="h-full bg-gradient-to-r from-emerald-500 via-blue-600 to-orange-500 rounded-full transition-all" style="width: ${pct}%"></div>
+                                </div>
+                                <div class="flex flex-wrap justify-between text-xs pt-1 gap-2">
+                                    <span class="text-slate-500">Quanto falta: <strong class="text-slate-800">${formatBRL(missing)}</strong></span>
+                                    <span class="px-2.5 py-0.5 rounded-lg bg-blue-50 text-blue-800 font-bold">Aporte Mensal Ideal: ${formatBRL(monthlyIdeal)}/mês</span>
+                                </div>
+                            </div>
+
+                            ${t.jarvisPlan ? `
+                                <div class="mt-4 p-3.5 rounded-xl bg-amber-50/90 border border-orange-200 text-xs text-slate-700 leading-relaxed">
+                                    ${t.jarvisPlan}
+                                </div>
+                            ` : ''}
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                            <button onclick="depositTravel('${t.id}', 300)" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-xs transition">
+                                + Registrar Aporte R$ 300
+                            </button>
+                            <button id="trv-jarvis-btn-${t.id}" onclick="generateJarvisTravelPlan('${t.id}')" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-blue-700 hover:opacity-95 text-white text-xs font-bold transition">
+                                ✈️ Roteiro & Economia com Jarvis
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        // =========================================================================
+        // 8. ABA 5: INVESTIMENTOS & SIMULADOR DE APORTE COM JARVIS
+        // =========================================================================
+        function addNewAsset(event) {
+            event.preventDefault();
+            appState.investments.push({
+                id: 'inv_' + Date.now(),
+                name: document.getElementById('assetName').value.trim(),
+                assetClass: document.getElementById('assetClass').value,
+                broker: document.getElementById('assetBroker').value.trim(),
+                invested: parseFloat(document.getElementById('assetInvested').value) || 0,
+                dividends: parseFloat(document.getElementById('assetDividends').value) || 0,
+                current: parseFloat(document.getElementById('assetCurrent').value) || 0,
+                targetPct: parseFloat(document.getElementById('assetTargetPct').value) || 10
+            });
+            saveAppState();
+            event.target.reset();
+            document.getElementById('newAssetForm').classList.add('hidden');
+            refreshAllViews();
+            showToast('Ativo cadastrado na carteira!', 'success');
+        }
+
+        function deleteAsset(id) {
+            showConfirmModal('Excluir Ativo', 'Deseja remover este ativo da carteira?', () => {
+                appState.investments = appState.investments.filter(a => a.id !== id);
+                saveAppState();
+                refreshAllViews();
+                showToast('Ativo removido.', 'info');
+            });
+        }
+
+        function runJarvisContributionSimulator() {
+            const amount = parseFloat(document.getElementById('simulatorAmountInput').value) || 0;
+            const box = document.getElementById('simulatorResultBox');
+
+            if (amount <= 0) {
+                showToast('Digite um valor de aporte maior que zero.', 'info');
+                return;
+            }
+            if (appState.investments.length === 0) {
+                box.innerHTML = 'Cadastre pelo menos um ativo na tabela abaixo para simular a distribuição.';
+                return;
+            }
+
+            const currentTotal = appState.investments.reduce((s, a) => s + Number(a.current), 0);
+            const futureTotal = currentTotal + amount;
+
+            // Calculate positive gaps toward target allocation after new contribution
+            let totalPositiveGap = 0;
+            const itemsWithGap = appState.investments.map(a => {
+                const idealFutureVal = futureTotal * (Number(a.targetPct) / 100);
+                const gap = Math.max(0, idealFutureVal - Number(a.current));
+                totalPositiveGap += gap;
+                return { ...a, gap };
+            });
+
+            const recommendations = itemsWithGap
+                .map(a => {
+                    const buyAmount = totalPositiveGap > 0
+                        ? (a.gap / totalPositiveGap) * amount
+                        : amount / appState.investments.length;
+                    return { name: a.name, assetClass: a.assetClass, buyAmount };
+                })
+                .filter(r => r.buyAmount >= 1)
+                .sort((a, b) => b.buyAmount - a.buyAmount);
+
+            box.innerHTML = `
+                <p class="font-bold text-slate-900 mb-1">Ordem de Compra Sugerida pelo Jarvis para ${formatBRL(amount)}:</p>
+                ${recommendations.map(r => `
+                    <div class="flex justify-between items-center py-1 border-b border-orange-200/60 last:border-0">
+                        <span><strong>${r.name}</strong> <span class="text-[11px] text-slate-500">(${r.assetClass})</span></span>
+                        <span class="font-extrabold text-emerald-700">+ ${formatBRL(r.buyAmount)}</span>
+                    </div>
+                `).join('')}
+            `;
+            showToast('Distribuição ideal calculada pelo Jarvis!', 'success');
+        }
+
+        function renderInvestmentsView() {
+            const avgExp = getAverageMonthlyExpense();
+            const emergencyGoal = avgExp * 6;
+            const liquidCurrent = appState.investments
+                .filter(a => a.assetClass === 'Renda Fixa (Liquidez)')
+                .reduce((s, a) => s + Number(a.current), 0);
+
+            const coveragePct = emergencyGoal > 0 ? Math.min(100, (liquidCurrent / emergencyGoal) * 100) : (liquidCurrent > 0 ? 100 : 0);
+
+            document.getElementById('invEmergencyGoal').textContent = formatBRL(emergencyGoal);
+            document.getElementById('invEmergencyCurrent').textContent = formatBRL(liquidCurrent);
+            document.getElementById('invEmergencyStatusBadge').textContent = `${coveragePct.toFixed(0)}% Coberto`;
+            document.getElementById('invEmergencyProgressBar').style.width = `${coveragePct}%`;
+            document.getElementById('invEmergencyHelperText').textContent = coveragePct >= 100
+                ? 'Parabéns! Sua reserva de emergência de 6 meses está 100% completa.'
+                : `Faltam ${formatBRL(Math.max(0, emergencyGoal - liquidCurrent))} em liquidez imediata para atingir 6 meses de segurança.`;
+
+            const totalPortfolio = appState.investments.reduce((s, a) => s + Number(a.current), 0);
+            const tbody = document.getElementById('investmentsTableBody');
+
+            if (appState.investments.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" class="py-8 text-center text-slate-400">Nenhum ativo cadastrado. Clique em "Cadastrar Ativo" acima.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = appState.investments.map(a => {
+                const invested = Number(a.invested);
+                const dividends = Number(a.dividends);
+                const current = Number(a.current);
+                const profit = (current + dividends) - invested;
+                const yieldPct = invested > 0 ? (profit / invested) * 100 : 0;
+
+                const actualPct = totalPortfolio > 0 ? (current / totalPortfolio) * 100 : 0;
+                const targetPct = Number(a.targetPct);
+                const diffPct = targetPct - actualPct;
+
+                let actionBadge = `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800">✅ EQUILIBRADO</span>`;
+                if (diffPct > 1.5) {
+                    actionBadge = `<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800">🟢 COMPRAR</span>`;
+                } else if (diffPct < -2) {
+                    actionBadge = `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">🟡 AGUARDAR</span>`;
+                }
+
+                return `
+                    <tr class="hover:bg-slate-50/70 transition">
+                        <td class="py-3.5 px-4">
+                            <strong class="text-slate-900 block">${a.name}</strong>
+                            <span class="text-[11px] text-slate-400">${a.broker}</span>
+                        </td>
+                        <td class="py-3.5 px-3 text-xs font-semibold text-slate-600">${a.assetClass}</td>
+                        <td class="py-3.5 px-3 text-right text-slate-600">${formatBRL(invested)}</td>
+                        <td class="py-3.5 px-3 text-right text-emerald-600 font-semibold">${formatBRL(dividends)}</td>
+                        <td class="py-3.5 px-3 text-right font-extrabold text-slate-900">${formatBRL(current)}</td>
+                        <td class="py-3.5 px-3 text-right">
+                            <span class="font-bold block ${profit >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${profit >= 0 ? '+' : ''}${formatBRL(profit)}</span>
+                            <span class="text-[11px] text-slate-400">${yieldPct.toFixed(1)}%</span>
+                        </td>
+                        <td class="py-3.5 px-3 text-center font-bold text-slate-700">
+                            ${actualPct.toFixed(1)}% <span class="text-slate-400 font-normal">/ ${targetPct}%</span>
+                        </td>
+                        <td class="py-3.5 px-3 text-center whitespace-nowrap">${actionBadge}</td>
+                        <td class="py-3.5 px-4 text-center">
+                            <button onclick="deleteAsset('${a.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 transition" title="Excluir ativo">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        // =========================================================================
+        // 9. JARVIS DRAWER INTERACTIONS & CONFIG
+        // =========================================================================
+        function toggleJarvisDrawer(open) {
+            const drawer = document.getElementById('jarvisDrawer');
+            const backdrop = document.getElementById('jarvisBackdrop');
+            if (open) {
+                backdrop.classList.remove('hidden');
+                drawer.classList.remove('translate-x-full');
+            } else {
+                backdrop.classList.add('hidden');
+                drawer.classList.add('translate-x-full');
+            }
+        }
+
+        function toggleJarvisConfig() {
+            const panel = document.getElementById('jarvisConfigPanel');
+            panel.classList.toggle('hidden');
+            document.getElementById('geminiApiKeyInput').value = appState.customApiKey || '';
+        }
+
+        function saveGeminiApiKey() {
+            appState.customApiKey = document.getElementById('geminiApiKeyInput').value.trim();
+            saveAppState();
+            document.getElementById('jarvisConfigPanel').classList.add('hidden');
+            showToast(appState.customApiKey ? 'Chave API Gemini salva com sucesso!' : 'Chave removida. Usando motor local Jarvis.', 'success');
+        }
+
+        async function triggerQuickJarvis(taskType) {
+            const labels = {
+                diagnostico: '📊 Diagnóstico Completo do Mês',
+                economizar: '✂️ Onde Economizar 15%?',
+                investir: '📈 Como Investir meu Saldo?',
+                viagens: '✈️ Plano para Minhas Viagens'
+            };
+            appendChatBubble('user', labels[taskType]);
+
+            const stats = buildRealDataSummary();
+            const prompt = `Tarefa: ${labels[taskType]}. Dados do usuário em ${stats.periodLabel}: Entradas ${formatBRL(stats.income)}, Saídas ${formatBRL(stats.expense)}, Saldo ${formatBRL(stats.balance)}, Investido ${formatBRL(stats.totalInvested)}, Viagens ${formatBRL(stats.totalTravelSaved)}.`;
+            const reply = await askJarvisAI(prompt, taskType);
+            appendChatBubble('jarvis', reply);
+        }
+
+        async function handleJarvisChatSubmit(event) {
+            event.preventDefault();
+            const input = document.getElementById('jarvisChatInput');
+            const q = input.value.trim();
+            if (!q) return;
+            input.value = '';
+
+            appendChatBubble('user', q);
+            const stats = buildRealDataSummary();
+            const prompt = `Contexto Finanças GB (${stats.periodLabel}): Entradas ${formatBRL(stats.income)}, Saídas ${formatBRL(stats.expense)}, Saldo ${formatBRL(stats.balance)}, Investido ${formatBRL(stats.totalInvested)}. Pergunta do usuário: ${q}`;
+            const reply = await askJarvisAI(prompt, 'chat', { userQuery: q });
+            appendChatBubble('jarvis', reply);
+        }
+
+        function appendChatBubble(sender, htmlContent) {
+            const box = document.getElementById('jarvisChatMessages');
+            if (sender === 'user') {
+                box.innerHTML += `
+                    <div class="flex justify-end">
+                        <div class="bg-gradient-to-r from-blue-700 to-blue-600 text-white rounded-2xl rounded-tr-none p-3.5 text-xs sm:text-sm max-w-[85%] shadow-xs leading-relaxed">
+                            ${htmlContent}
+                        </div>
+                    </div>
+                `;
+            } else {
+                box.innerHTML += `
+                    <div class="flex gap-3">
+                        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-600 via-emerald-500 to-orange-500 flex items-center justify-center text-white shrink-0 mt-0.5 shadow-sm">
+                            <i data-lucide="bot" class="w-4 h-4"></i>
+                        </div>
+                        <div class="bg-white border border-slate-200/90 rounded-2xl rounded-tl-none p-3.5 text-xs sm:text-sm text-slate-700 leading-relaxed shadow-xs max-w-[88%]">
+                            ${htmlContent}
+                        </div>
+                    </div>
+                `;
+            }
+            box.scrollTop = box.scrollHeight;
+            lucide.createIcons();
+        }
+
+        // =========================================================================
+        // 10. INITIALIZATION
+        // =========================================================================
+        function refreshAllViews() {
+            renderDashboard();
+            renderTransactionsTable();
+            renderPlanningView();
+            renderTravelView();
+            renderInvestmentsView();
+        }
+
+        window.onload = function () {
+            document.getElementById('dashboardPeriodSelect').value = appState.selectedPeriod;
+            document.getElementById('planningMonthSelect').value = appState.planningMonth;
+            document.getElementById('txDate').value = '2026-03-25';
+            populateTxCategories();
+            refreshAllViews();
+            lucide.createIcons();
+            initSupabaseSync(false);
+        };
+    </script>
+</body>
+</html>
