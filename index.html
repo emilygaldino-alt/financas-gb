@@ -37,39 +37,167 @@
 <body class="bg-[#FFFBF5] text-slate-800 font-sans antialiased selection:bg-orange-500 selection:text-white">
 
     <!-- Lock Screen -->
-    <div id="lock-screen" class="fixed inset-0 bg-slate-900 z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl text-center space-y-4">
-            <div class="text-3xl">🔒</div>
-            <h2 class="text-lg font-bold text-slate-800">Acesso Restrito — Finanças GB</h2>
-            <p class="text-xs text-slate-500">Digite a senha de acesso da carteira para continuar.</p>
-            <input id="pin-input" type="password" placeholder="Digite a senha e pressione Enter" onkeydown="if(event.key==='Enter'){unlockPlatform();}" class="w-full border border-slate-300 rounded-lg px-3 py-2.5 text-center text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600">
-            <button onclick="unlockPlatform()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-lg text-sm transition">Entrar na Plataforma</button>
+    <!-- Tela de Login Individual (Supabase Auth) -->
+    <div id="auth-screen" class="fixed inset-0 bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 z-50 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl border border-white/10 space-y-5 my-auto">
+            <div class="text-center space-y-2">
+                <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-blue-700 via-emerald-500 to-orange-500 flex items-center justify-center text-white font-black text-2xl tracking-tighter shadow-lg shadow-orange-500/25">
+                    GB
+                </div>
+                <h2 class="text-2xl font-black text-slate-900">Finanças <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-700 via-emerald-600 to-orange-500">GB</span></h2>
+                <p id="authSubtitle" class="text-xs text-slate-500">Entre com seu e-mail e senha para acessar sua carteira na nuvem.</p>
+            </div>
+
+            <div id="authErrorBox" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700"></div>
+            <div id="authSuccessBox" class="hidden p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-700"></div>
+
+            <form id="authForm" onsubmit="handleLoginSubmit(event)" class="space-y-4">
+                <div>
+                    <label for="authEmail" class="block text-xs font-bold text-slate-700 mb-1.5">E-mail</label>
+                    <input id="authEmail" type="email" required autocomplete="email" placeholder="seuemail@exemplo.com"
+                        class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600">
+                </div>
+
+                <div id="authPasswordGroup">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="authPassword" class="text-xs font-bold text-slate-700">Senha</label>
+                        <button type="button" onclick="toggleForgotPasswordUI(true)" class="text-[11px] font-bold text-blue-700 hover:underline">
+                            Esqueci minha senha
+                        </button>
+                    </div>
+                    <div class="relative">
+                        <input id="authPassword" type="password" autocomplete="current-password" placeholder="Digite sua senha"
+                            class="w-full rounded-xl bg-slate-50 border border-slate-200 pl-3.5 pr-10 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600">
+                        <button type="button" onclick="togglePasswordVisibility('authPassword', this)"
+                            class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700" title="Mostrar/ocultar senha">
+                            <i data-lucide="eye" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button id="authSubmitBtn" type="submit"
+                    class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-blue-700 hover:opacity-95 text-white font-bold text-sm shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2">
+                    <span>Entrar na Minha Carteira</span>
+                </button>
+
+                <button id="authBackToLoginBtn" type="button" onclick="toggleForgotPasswordUI(false)"
+                    class="hidden w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
+                    Voltar para o Login
+                </button>
+            </form>
+
+            <p class="text-[11px] text-center text-slate-400 pt-2 border-t border-slate-100">
+                Acesso individual protegido em nuvem • Dúvidas? Fale com o suporte.
+            </p>
         </div>
     </div>
-    <script>
-        function unlockPlatform() {
-            const input = document.getElementById('pin-input');
-            if (input && input.value === '257810') {
-                document.getElementById('lock-screen')?.classList.add('hidden');
-                sessionStorage.setItem('gb_auth', '1');
-                input.value = '';
-            } else {
-                alert('Senha incorreta!');
-                if (input) input.focus();
-            }
-        }
-        function lockPlatform() {
-            sessionStorage.removeItem('gb_auth');
-            const lockEl = document.getElementById('lock-screen');
-            const input = document.getElementById('pin-input');
-            if (lockEl) {
-                lockEl.classList.remove('hidden');
-            }
-            if (input) {
-                input.value = '';
-                setTimeout(() => input.focus(), 50);
-            }
-        }
+
+    <!-- Modal Alterar Senha -->
+    <div id="changePasswordModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/65 backdrop-blur-xs p-4">
+        <div class="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+                <div>
+                    <h3 class="text-lg font-extrabold text-slate-900">🔑 Alterar Senha</h3>
+                    <p class="text-xs text-slate-500">Conta: <strong id="changePwdUserEmail" class="text-slate-700">-</strong></p>
+                </div>
+                <button onclick="closeChangePasswordModal()" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div id="changePwdRecoveryBanner" class="hidden p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs font-semibold text-blue-800">
+                Link de recuperação validado! Defina sua nova senha abaixo.
+            </div>
+            <div id="changePwdError" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700"></div>
+
+            <form onsubmit="handleChangePasswordSubmit(event)" class="space-y-3.5">
+                <div>
+                    <label for="newPasswordInput" class="block text-xs font-bold text-slate-700 mb-1">Nova Senha (mínimo 6 caracteres)</label>
+                    <div class="relative">
+                        <input id="newPasswordInput" type="password" required minlength="6" autocomplete="new-password"
+                            placeholder="Digite a nova senha"
+                            class="w-full rounded-xl bg-slate-50 border border-slate-200 pl-3.5 pr-10 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+                        <button type="button" onclick="togglePasswordVisibility('newPasswordInput', this)"
+                            class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700">
+                            <i data-lucide="eye" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+                <div>
+                    <label for="confirmNewPasswordInput" class="block text-xs font-bold text-slate-700 mb-1">Confirmar Nova Senha</label>
+                    <input id="confirmNewPasswordInput" type="password" required minlength="6" autocomplete="new-password"
+                        placeholder="Repita a nova senha"
+                        class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeChangePasswordModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold text-slate-700">Cancelar</button>
+                    <button id="changePwdSubmitBtn" type="submit" class="px-5 py-2 rounded-xl bg-blue-700 hover:bg-blue-600 text-white text-xs sm:text-sm font-bold">
+                        Salvar Nova Senha
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Editar Meta de Viagem -->
+    <div id="editTravelModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/65 backdrop-blur-xs p-4 overflow-y-auto">
+        <div class="bg-white border border-blue-200 rounded-2xl max-w-xl w-full p-6 shadow-2xl my-auto space-y-4">
+            <div class="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+                <div>
+                    <h3 class="text-lg font-extrabold text-slate-900">✏️ Editar Meta de Viagem</h3>
+                    <p class="text-xs text-slate-500">Atualize o destino, prazo, custos previstos ou valor já guardado.</p>
+                </div>
+                <button onclick="closeEditTravelModal()" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="saveEditedTravel(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <input type="hidden" id="editTravelId">
+                <div class="sm:col-span-2">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Destino / Nome da Viagem</label>
+                    <input type="text" id="editTrvDest" required class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2 text-sm font-bold">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Data Prevista</label>
+                    <input type="date" id="editTrvDate" required class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Meses Restantes</label>
+                    <input type="number" min="1" max="60" id="editTrvMonths" required class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Passagens (R$)</label>
+                    <input type="number" step="0.01" min="0" id="editTrvFlights" oninput="updateEditTravelTotalPreview()" required class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Hospedagem (R$)</label>
+                    <input type="number" step="0.01" min="0" id="editTrvHotel" oninput="updateEditTravelTotalPreview()" required class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Alimentação & Passeios (R$)</label>
+                    <input type="number" step="0.01" min="0" id="editTrvFood" oninput="updateEditTravelTotalPreview()" required class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Extras & Seguro (R$)</label>
+                    <input type="number" step="0.01" min="0" id="editTrvExtras" oninput="updateEditTravelTotalPreview()" required class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Valor Já Guardado (R$)</label>
+                    <input type="number" step="0.01" min="0" id="editTrvSaved" oninput="updateEditTravelTotalPreview()" required class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2 text-sm font-extrabold text-emerald-700">
+                </div>
+                <div class="flex flex-col justify-center rounded-xl bg-blue-50 border border-blue-200 px-3.5 py-2">
+                    <span class="text-[10px] font-bold uppercase text-blue-700">Nova Meta Total</span>
+                    <strong id="editTrvTotalPreview" class="text-base font-extrabold text-blue-900">R$ 0,00</strong>
+                </div>
+                <div class="sm:col-span-2 flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeEditTravelModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold text-slate-700">Cancelar</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold">Salvar Meta</button>
+                </div>
+            </form>
+        </div>
+    </div>
+            
+        
         if (sessionStorage.getItem('gb_auth') === '1') {
             document.getElementById('lock-screen')?.classList.add('hidden');
         }
@@ -327,39 +455,42 @@ alter publication supabase_realtime add table public.financas_dados;</pre>
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Saldo Atual (R$)</label>
                     <input type="number" step="0.01" min="0" id="editAssetCurrent" required class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2 text-sm font-extrabold text-emerald-700">
-                </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">% Meta na Carteira</label>
-                    <input type="number" step="1" min="0" max="100" id="editAssetTargetPct" required class="w-full rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2 text-sm">
-                </div>
-                <div class="sm:col-span-2 flex justify-end gap-2 pt-2">
-                    <button type="button" onclick="toggleEditAssetModal(false)" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold text-slate-700">Cancelar</button>
-                    <button type="submit" class="px-5 py-2 rounded-xl bg-blue-700 hover:bg-blue-600 text-white text-xs sm:text-sm font-bold">Salvar Alterações</button>
-                </div>
-            </form>
-        </div>
-    </div>
+               <!-- Top Action Buttons -->
+            <div class="flex flex-wrap items-center gap-2">
+                <button onclick="forceManualSync()" class="px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold flex items-center gap-2 transition" title="Clique para sincronizar manualmente agora">
+                    <span id="cloudStatusBadge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-blue-100 text-blue-800 border border-blue-200">🔵 Conectando...</span>
+                </button>
 
-    <!-- Confirmation Modal -->
-    <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/65 backdrop-blur-xs p-4">
-        <div class="bg-white border border-orange-100 rounded-2xl max-w-md w-full p-6 shadow-2xl">
-            <div class="flex items-center gap-3 text-orange-600 mb-3">
-                <div class="p-2 rounded-xl bg-orange-100">
-                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
-                </div>
-                <h3 id="confirmTitle" class="text-lg font-bold text-slate-900">Confirmar Ação</h3>
-            </div>
-            <p id="confirmMessage" class="text-sm text-slate-600 mb-6 leading-relaxed"></p>
-            <div class="flex justify-end gap-3">
-                <button id="confirmCancelBtn" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">Cancelar</button>
-                <button id="confirmAcceptBtn" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-gradient-to-r from-emerald-600 to-blue-600 hover:opacity-95 text-white shadow-md transition">Confirmar</button>
-            </div>
-        </div>
-    </div>
+                <button onclick="exportToCSV()" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold flex items-center gap-1.5 transition" title="Baixar planilha CSV compatível com Excel">
+                    <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i>
+                    <span class="hidden sm:inline">Exportar CSV</span>
+                </button>
 
-    <!-- Jarvis AI Consultant Drawer -->
-    <div id="jarvisBackdrop" class="fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-xs transition-opacity" onclick="toggleJarvisDrawer(false)"></div>
-    <aside id="jarvisDrawer" class="fixed top-0 right-0 z-50 h-full w-full sm:w-[460px] bg-white border-l border-orange-200 shadow-2xl transform translate-x-full transition-transform duration-300 flex flex-col">
+                <button onclick="confirmZeroDataMode()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-semibold flex items-center gap-1.5 transition" title="Limpar todos os dados da sua conta">
+                    <i data-lucide="eraser" class="w-3.5 h-3.5 text-orange-600"></i>
+                    <span class="hidden lg:inline">Zerar Dados</span>
+                </button>
+
+                <button onclick="confirmRestoreDemo()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-semibold flex items-center gap-1.5 transition" title="Carregar dados de exemplo">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-blue-600"></i>
+                    <span class="hidden lg:inline">Exemplo</span>
+                </button>
+
+                <button onclick="openChangePasswordModal(false)" class="px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-xs font-bold flex items-center gap-1.5 transition" title="Alterar minha senha de acesso">
+                    <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">Alterar Senha</span>
+                </button>
+
+                <button onclick="logoutPlatform()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold flex items-center gap-1.5 transition" title="Sair da conta">
+                    <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">Sair</span>
+                </button>
+
+                <button onclick="toggleJarvisDrawer(true)" class="px-4 py-2 rounded-xl bg-gradient-to-r from-orange-500 via-orange-600 to-blue-700 hover:opacity-95 text-white text-xs sm:text-sm font-bold flex items-center gap-2 shadow-lg shadow-orange-500/25 transition transform hover:-translate-y-0.5">
+                    <i data-lucide="bot" class="w-4 h-4"></i>
+                    <span>Falar com Jarvis IA</span>
+                </button>
+            </div>
         <div class="p-5 bg-gradient-to-r from-blue-700 via-emerald-600 to-orange-500 text-white flex items-center justify-between">
             <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center font-black text-base border border-white/30 shadow-inner">
@@ -807,19 +938,85 @@ alter publication supabase_realtime add table public.financas_dados;</pre>
                 </form>
             </div>
 
-            <!-- Paid vs Pending Summary Cards -->
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div class="bg-white rounded-2xl p-4 border border-slate-200/80 border-l-4 border-l-emerald-500 shadow-2xs">
-                    <span class="text-[11px] font-bold uppercase text-slate-500 block">✅ Saldo Real (Já Pago / Recebido)</span>
-                    <strong id="txSummaryPaidBalance" class="text-xl font-extrabold text-emerald-600 mt-1 block">R$ 0,00</strong>
+           <!-- Resumo Intuitivo: Entradas, Saídas, Pendências e Saldo Real -->
+            <div class="space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+                    <div class="flex items-center gap-2 text-xs font-bold text-slate-600">
+                        <span>Resumo do período:</span>
+                        <span id="txSummaryPeriodLabel" class="px-2.5 py-0.5 rounded-full bg-amber-100 text-orange-800 border border-orange-200 font-extrabold">Todos os Meses</span>
+                    </div>
+                    <span class="text-[11px] text-slate-400">Os cartões mostram o total do período selecionado (independente da busca na tabela).</span>
                 </div>
-                <div class="bg-white rounded-2xl p-4 border border-slate-200/80 border-l-4 border-l-orange-500 shadow-2xs">
-                    <span class="text-[11px] font-bold uppercase text-slate-500 block">⏳ Pendências do Filtro (A Receber - A Pagar)</span>
-                    <strong id="txSummaryPendingNet" class="text-xl font-extrabold text-orange-600 mt-1 block">R$ 0,00</strong>
-                </div>
-                <div class="bg-white rounded-2xl p-4 border border-slate-200/80 border-l-4 border-l-blue-600 shadow-2xs">
-                    <span class="text-[11px] font-bold uppercase text-slate-500 block">📊 Saldo Previsto (Pago + Pendente)</span>
-                    <strong id="txSummaryProjectedBalance" class="text-xl font-extrabold text-blue-700 mt-1 block">R$ 0,00</strong>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                    <!-- Card 1: Entradas -->
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 border-t-4 border-t-emerald-500 shadow-xs flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Entradas Recebidas</span>
+                                <span class="text-sm">🟢</span>
+                            </div>
+                            <strong id="txSummaryPaidIncome" class="text-2xl font-extrabold text-emerald-600 mt-1.5 block">R$ 0,00</strong>
+                        </div>
+                        <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
+                            <span class="text-slate-500">A receber:</span>
+                            <strong id="txSummaryPendIncome" class="font-bold text-emerald-700">R$ 0,00</strong>
+                        </div>
+                    </div>
+
+                    <!-- Card 2: Saídas -->
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 border-t-4 border-t-orange-500 shadow-xs flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Saídas Pagas</span>
+                                <span class="text-sm">🟠</span>
+                            </div>
+                            <strong id="txSummaryPaidExpense" class="text-2xl font-extrabold text-orange-600 mt-1.5 block">R$ 0,00</strong>
+                        </div>
+                        <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
+                            <span class="text-slate-500">A pagar:</span>
+                            <strong id="txSummaryPendExpense" class="font-bold text-rose-600">R$ 0,00</strong>
+                        </div>
+                    </div>
+
+                    <!-- Card 3: Pendências separadas -->
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200/80 border-t-4 border-t-amber-400 shadow-xs flex flex-col justify-between">
+                        <div class="space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">⏳ Pendências</span>
+                                <span id="txSummaryPendCount" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-800">0 itens</span>
+                            </div>
+                            <div class="space-y-1 text-sm">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-slate-600 text-xs font-semibold">A Receber</span>
+                                    <strong id="txSummaryPendIncomeRow" class="font-extrabold text-emerald-600">+ R$ 0,00</strong>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="text-slate-600 text-xs font-semibold">A Pagar</span>
+                                    <strong id="txSummaryPendExpenseRow" class="font-extrabold text-rose-600">- R$ 0,00</strong>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="button" id="txPendingFilterBtn" onclick="togglePendingFilterQuick()"
+                            class="mt-3 pt-2.5 border-t border-slate-100 text-xs font-bold text-amber-700 hover:text-amber-900 text-left transition">
+                            Ver só pendentes →
+                        </button>
+                    </div>
+
+                    <!-- Card 4: Saldo Real em Destaque -->
+                    <div id="txSummaryPaidBalanceCard" class="rounded-2xl p-5 bg-gradient-to-br from-blue-700 to-blue-800 text-white shadow-md flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-100">Saldo Real Hoje</span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/15">Recebido − Pago</span>
+                            </div>
+                            <strong id="txSummaryPaidBalance" class="text-2xl font-black mt-1.5 block">R$ 0,00</strong>
+                        </div>
+                        <div class="mt-3 pt-2.5 border-t border-white/20 flex items-center justify-between text-xs">
+                            <span class="text-blue-100">Saldo previsto:</span>
+                            <strong id="txSummaryProjectedBalance" class="font-extrabold text-white">R$ 0,00</strong>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -1200,12 +1397,13 @@ alter publication supabase_realtime add table public.financas_dados;</pre>
         // =========================================================================
         const DEFAULT_SUPABASE_CONFIG = {
             url: "https://ohtoyyrqhcwcwyahdqog.supabase.co",
-            anonKey: "sb_publishable_BCqLHF8vcYyd9y1ffId6yg_X16MJEy-",
-            roomId: "carteira-gb-2026"
+            anonKey: "sb_publishable_BCqLHF8vcYyd9y1ffId6yg_X16MJEy-"
         };
 
-        const SUPABASE_CONFIG_KEY = 'financas_gb_supabase_cfg_v1';
         let supabaseClient = null;
+        let currentUser = null;
+        let isCloudReady = false;
+        let isForgotPasswordMode = false;
         let supabaseRealtimeChannel = null;
         let supabasePollInterval = null;
         let lastKnownCloudTimestamp = null;
@@ -1214,6 +1412,9 @@ alter publication supabase_realtime add table public.financas_dados;</pre>
         // =========================================================================
         // 1. CONSTANTS, DYNAMIC DATES (2026-2027+), CATEGORIES & STATE
         // =========================================================================
+        function getCurrentStorageKey() {
+            return currentUser && currentUser.id ? `financas_gb_u_${currentUser.id}` : 'financas_gb_anon';
+        }
         const STORAGE_KEY = 'financas_gb_v1';
 
         const DEFAULT_EXPENSE_CATEGORIES = [
@@ -1397,16 +1598,16 @@ alter publication supabase_realtime add table public.financas_dados;</pre>
             };
         }
 
-        function getEmptySaleState() {
-            const expCats = getExpenseCategories();
+       function getEmptySaleState(preserveApiKey = false) {
+            const expCats = [...DEFAULT_EXPENSE_CATEGORIES];
             const emptyBudgets = { '2027-01': {} };
             expCats.forEach(c => emptyBudgets['2027-01'][c] = 0);
             return {
                 selectedPeriod: '2027-01',
                 planningMonth: '2027-01',
-                customApiKey: appState?.customApiKey || '',
-                expenseCategories: [...expCats],
-                incomeCategories: [...getIncomeCategories()],
+                customApiKey: preserveApiKey && appState?.customApiKey ? appState.customApiKey : '',
+                expenseCategories: expCats,
+                incomeCategories: [...DEFAULT_INCOME_CATEGORIES],
                 transactions: [],
                 monthlyBudgets: emptyBudgets,
                 travels: [],
@@ -1465,56 +1666,50 @@ alter publication supabase_realtime add table public.financas_dados;</pre>
             return state;
         }
 
-        let appState = loadAppState();
+        let appState = getEmptySaleState(false);
         let groupedChartInstance = null;
         let doughnutChartInstance = null;
 
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function syncOverviewYearFromState() {
+            overviewYear = (appState?.selectedPeriod && String(appState.selectedPeriod).startsWith('2026')) ? '2026' : '2027';
+        }
+
         function loadAppState() {
             try {
-                const saved = localStorage.getItem(STORAGE_KEY);
+                if (!currentUser) return getEmptySaleState(false);
+                const saved = localStorage.getItem(getCurrentStorageKey());
                 if (saved) return normalizeAndMigrateState(JSON.parse(saved));
             } catch (e) {
-                console.warn('Falha ao ler localStorage, carregando demo.');
+                console.warn('Falha ao ler localStorage do usuário.');
             }
-            return getDemoState();
+            return getEmptySaleState(false);
         }
 
         function saveAppState() {
+            if (!currentUser) return;
             try {
                 appState.lastUpdated = new Date().toISOString();
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                localStorage.setItem(getCurrentStorageKey(), JSON.stringify(appState));
             } catch (e) {
                 showToast('Aviso: não foi possível salvar no navegador.', 'error');
             }
-            if (!isApplyingCloudUpdate) {
+            if (!isApplyingCloudUpdate && isCloudReady) {
                 pushStateToSupabase();
             }
         }
 
         // =========================================================================
-        // 1B. SUPABASE REALTIME & POLLING CLOUD SYNC ENGINE
+        // 1B. AUTENTICAÇÃO SUPABASE (LOGIN, LOGOUT, SENHA & SYNC POR UID)
         // =========================================================================
-        function getSupabaseConfig() {
-            try {
-                const saved = JSON.parse(localStorage.getItem(SUPABASE_CONFIG_KEY) || 'null');
-                if (saved && saved.url && saved.anonKey) {
-                    return {
-                        url: saved.url.trim(),
-                        anonKey: saved.anonKey.trim(),
-                        roomId: (saved.roomId || DEFAULT_SUPABASE_CONFIG.roomId).trim()
-                    };
-                }
-            } catch (e) {}
-            if (DEFAULT_SUPABASE_CONFIG.url && DEFAULT_SUPABASE_CONFIG.anonKey) {
-                return {
-                    url: DEFAULT_SUPABASE_CONFIG.url.trim(),
-                    anonKey: DEFAULT_SUPABASE_CONFIG.anonKey.trim(),
-                    roomId: (DEFAULT_SUPABASE_CONFIG.roomId || 'carteira-gb-2026').trim()
-                };
-            }
-            return { url: '', anonKey: '', roomId: DEFAULT_SUPABASE_CONFIG.roomId };
-        }
-
         function setCloudStatusBadge(status) {
             const badge = document.getElementById('cloudStatusBadge');
             if (!badge) return;
@@ -1526,111 +1721,265 @@ alter publication supabase_realtime add table public.financas_dados;</pre>
                 badge.textContent = '🔵 Sincronizando...';
             } else {
                 badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-orange-100 text-orange-800 border border-orange-200';
-                badge.textContent = '🟠 Modo Local';
+                badge.textContent = '🟠 Offline (Salvo local)';
             }
         }
 
-        function toggleSupabaseModal(open) {
-            const modal = document.getElementById('supabaseModal');
-            if (open) {
-                const cfg = getSupabaseConfig();
-                document.getElementById('sbUrlInput').value = cfg.url || '';
-                document.getElementById('sbAnonKeyInput').value = cfg.anonKey || '';
-                document.getElementById('sbRoomIdInput').value = cfg.roomId || 'carteira-gb-2026';
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
-                lucide.createIcons();
+        function ensureSupabaseClient() {
+            if (!supabaseClient && window.supabase && DEFAULT_SUPABASE_CONFIG.url && DEFAULT_SUPABASE_CONFIG.anonKey) {
+                supabaseClient = window.supabase.createClient(
+                    DEFAULT_SUPABASE_CONFIG.url.trim(),
+                    DEFAULT_SUPABASE_CONFIG.anonKey.trim()
+                );
+            }
+            return supabaseClient;
+        }
+
+        function translateAuthError(msg) {
+            const m = String(msg || '').toLowerCase();
+            if (m.includes('invalid login credentials')) return 'E-mail ou senha incorretos. Verifique seus dados e tente novamente.';
+            if (m.includes('email not confirmed')) return 'Seu e-mail ainda não foi confirmado.';
+            if (m.includes('password should be at least')) return 'A senha precisa ter pelo menos 6 caracteres.';
+            if (m.includes('different from the old password')) return 'A nova senha precisa ser diferente da senha atual.';
+            if (m.includes('rate limit') || m.includes('too many requests')) return 'Muitas tentativas seguidas. Aguarde alguns minutos e tente novamente.';
+            if (m.includes('network') || m.includes('fetch')) return 'Erro de conexão com a internet. Verifique sua rede.';
+            return msg || 'Não foi possível concluir a operação.';
+        }
+
+        function togglePasswordVisibility(inputId, btnEl) {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+            input.type = input.type === 'password' ? 'text' : 'password';
+            if (btnEl) {
+                btnEl.innerHTML = input.type === 'password'
+                    ? '<i data-lucide="eye" class="w-4 h-4"></i>'
+                    : '<i data-lucide="eye-off" class="w-4 h-4"></i>';
+                if (window.lucide) lucide.createIcons();
+            }
+        }
+
+        function toggleForgotPasswordUI(enable) {
+            isForgotPasswordMode = enable;
+            document.getElementById('authErrorBox')?.classList.add('hidden');
+            document.getElementById('authSuccessBox')?.classList.add('hidden');
+            const pwdGroup = document.getElementById('authPasswordGroup');
+            const pwdInput = document.getElementById('authPassword');
+            const submitBtn = document.getElementById('authSubmitBtn');
+            const backBtn = document.getElementById('authBackToLoginBtn');
+            const subtitle = document.getElementById('authSubtitle');
+
+            if (enable) {
+                pwdGroup?.classList.add('hidden');
+                if (pwdInput) pwdInput.required = false;
+                if (submitBtn) submitBtn.innerHTML = '<span>Enviar Link de Recuperação</span>';
+                backBtn?.classList.remove('hidden');
+                if (subtitle) subtitle.textContent = 'Informe seu e-mail cadastrado para receber um link de redefinição de senha.';
             } else {
-                modal.classList.add('hidden');
-                modal.classList.remove('flex');
+                pwdGroup?.classList.remove('hidden');
+                if (pwdInput) pwdInput.required = true;
+                if (submitBtn) submitBtn.innerHTML = '<span>Entrar na Minha Carteira</span>';
+                backBtn?.classList.add('hidden');
+                if (subtitle) subtitle.textContent = 'Entre com seu e-mail e senha para acessar sua carteira na nuvem.';
             }
         }
 
-        function copySupabaseSQL() {
-            const sqlText = document.getElementById('supabaseSqlSnippet').textContent;
-            const temp = document.createElement('textarea');
-            temp.value = sqlText;
-            document.body.appendChild(temp);
-            temp.select();
-            document.execCommand('copy');
-            document.body.removeChild(temp);
-            showToast('Script SQL copiado! Cole no SQL Editor do Supabase.', 'success');
+        function showAuthScreen(errorMsg = '') {
+            const screen = document.getElementById('auth-screen');
+            screen?.classList.remove('hidden');
+            toggleForgotPasswordUI(false);
+            if (errorMsg) {
+                const errBox = document.getElementById('authErrorBox');
+                if (errBox) {
+                    errBox.textContent = errorMsg;
+                    errBox.classList.remove('hidden');
+                }
+            }
+            if (window.lucide) lucide.createIcons();
+            setTimeout(() => document.getElementById('authEmail')?.focus(), 60);
         }
 
-        async function saveAndConnectSupabase() {
-            const url = document.getElementById('sbUrlInput').value.trim();
-            const anonKey = document.getElementById('sbAnonKeyInput').value.trim();
-            const roomId = document.getElementById('sbRoomIdInput').value.trim() || 'carteira-gb-2026';
+        async function handleLoginSubmit(event) {
+            event.preventDefault();
+            const client = ensureSupabaseClient();
+            const errBox = document.getElementById('authErrorBox');
+            const okBox = document.getElementById('authSuccessBox');
+            const btn = document.getElementById('authSubmitBtn');
+            const email = document.getElementById('authEmail')?.value.trim() || '';
+            const password = document.getElementById('authPassword')?.value || '';
 
-            if (!url || !anonKey) {
-                showToast('Preencha a Project URL e a Anon Public Key do Supabase.', 'error');
+            errBox?.classList.add('hidden');
+            okBox?.classList.add('hidden');
+
+            if (!client) {
+                errBox.textContent = 'Serviço de autenticação indisponível no momento. Recarregue a página.';
+                errBox.classList.remove('hidden');
                 return;
             }
 
-            localStorage.setItem(SUPABASE_CONFIG_KEY, JSON.stringify({ url, anonKey, roomId }));
-            toggleSupabaseModal(false);
-            await initSupabaseSync(true);
-        }
-
-        function disconnectSupabase() {
-            localStorage.removeItem(SUPABASE_CONFIG_KEY);
-            if (supabaseRealtimeChannel && supabaseClient) {
-                supabaseClient.removeChannel(supabaseRealtimeChannel);
-            }
-            if (supabasePollInterval) clearInterval(supabasePollInterval);
-            supabaseClient = null;
-            setCloudStatusBadge('local');
-            toggleSupabaseModal(false);
-            showToast('Desconectado da nuvem. Operando em Modo Local.', 'info');
-        }
-
-        async function testSupabaseConnection() {
-            const url = document.getElementById('sbUrlInput').value.trim();
-            const anonKey = document.getElementById('sbAnonKeyInput').value.trim();
-            const infoBox = document.getElementById('sbModalStatusInfo');
-
-            if (!url || !anonKey || !window.supabase) {
-                infoBox.innerHTML = '<span class="text-rose-600 font-bold">Informe URL e Anon Key válidas.</span>';
-                return;
-            }
-
-            infoBox.innerHTML = '<span class="text-blue-700 font-bold">Testando conexão com Supabase...</span>';
-            try {
-                const tempClient = window.supabase.createClient(url, anonKey);
-                const { error } = await tempClient.from('financas_dados').select('id').limit(1);
+            if (isForgotPasswordMode) {
+                btn.disabled = true;
+                btn.textContent = 'Enviando...';
+                const { error } = await client.auth.resetPasswordForEmail(email, {
+                    redirectTo: window.location.origin + window.location.pathname
+                });
+                btn.disabled = false;
+                btn.innerHTML = '<span>Enviar Link de Recuperação</span>';
                 if (error) {
-                    infoBox.innerHTML = `<span class="text-rose-600 font-bold">Erro: ${error.message}. Rode o Script SQL abaixo no Supabase!</span>`;
+                    errBox.textContent = translateAuthError(error.message);
+                    errBox.classList.remove('hidden');
                 } else {
-                    infoBox.innerHTML = '<span class="text-emerald-700 font-bold">✅ Conexão perfeita e tabela financas_dados encontrada!</span>';
+                    okBox.textContent = 'Se o e-mail estiver cadastrado, enviamos um link de redefinição. Confira sua caixa de entrada e spam.';
+                    okBox.classList.remove('hidden');
+                }
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = 'Entrando...';
+            try {
+                const { data, error } = await client.auth.signInWithPassword({ email, password });
+                if (error || !data?.user) {
+                    errBox.textContent = translateAuthError(error?.message);
+                    errBox.classList.remove('hidden');
+                } else {
+                    document.getElementById('authPassword').value = '';
+                    await startAuthenticatedSession(data.user, false);
                 }
             } catch (err) {
-                infoBox.innerHTML = `<span class="text-rose-600 font-bold">Falha de rede: ${err.message}</span>`;
+                errBox.textContent = translateAuthError(err.message);
+                errBox.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                if (!isForgotPasswordMode) btn.innerHTML = '<span>Entrar na Minha Carteira</span>';
+            }
+        }
+
+        function openChangePasswordModal(isRecovery = false) {
+            const modal = document.getElementById('changePasswordModal');
+            document.getElementById('changePwdUserEmail').textContent = currentUser?.email || '-';
+            document.getElementById('newPasswordInput').value = '';
+            document.getElementById('confirmNewPasswordInput').value = '';
+            document.getElementById('changePwdError')?.classList.add('hidden');
+            const banner = document.getElementById('changePwdRecoveryBanner');
+            if (isRecovery) banner?.classList.remove('hidden');
+            else banner?.classList.add('hidden');
+            modal?.classList.remove('hidden');
+            modal?.classList.add('flex');
+            if (window.lucide) lucide.createIcons();
+            setTimeout(() => document.getElementById('newPasswordInput')?.focus(), 50);
+        }
+
+        function closeChangePasswordModal() {
+            const modal = document.getElementById('changePasswordModal');
+            modal?.classList.add('hidden');
+            modal?.classList.remove('flex');
+        }
+
+        async function handleChangePasswordSubmit(event) {
+            event.preventDefault();
+            const client = ensureSupabaseClient();
+            const errBox = document.getElementById('changePwdError');
+            const btn = document.getElementById('changePwdSubmitBtn');
+            const newPassword = document.getElementById('newPasswordInput').value;
+            const confirmPassword = document.getElementById('confirmNewPasswordInput').value;
+
+            errBox?.classList.add('hidden');
+
+            if (newPassword.length < 6) {
+                errBox.textContent = 'A nova senha deve ter pelo menos 6 caracteres.';
+                errBox.classList.remove('hidden');
+                return;
+            }
+            if (newPassword !== confirmPassword) {
+                errBox.textContent = 'As duas senhas digitadas não conferem.';
+                errBox.classList.remove('hidden');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = 'Salvando...';
+            try {
+                const { error } = await client.auth.updateUser({ password: newPassword });
+                if (error) {
+                    errBox.textContent = translateAuthError(error.message);
+                    errBox.classList.remove('hidden');
+                } else {
+                    closeChangePasswordModal();
+                    showToast('✅ Senha alterada com sucesso!', 'success');
+                }
+            } catch (err) {
+                errBox.textContent = translateAuthError(err.message);
+                errBox.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Salvar Nova Senha';
+            }
+        }
+
+        function clearRealtimeSync() {
+            if (supabaseRealtimeChannel && supabaseClient) {
+                supabaseClient.removeChannel(supabaseRealtimeChannel);
+                supabaseRealtimeChannel = null;
+            }
+            if (supabasePollInterval) {
+                clearInterval(supabasePollInterval);
+                supabasePollInterval = null;
+            }
+        }
+
+        async function logoutPlatform() {
+            clearRealtimeSync();
+            currentUser = null;
+            isCloudReady = false;
+            lastKnownCloudTimestamp = null;
+            appState = getEmptySaleState(false);
+            if (supabaseClient) {
+                await supabaseClient.auth.signOut();
+            }
+            showAuthScreen();
+        }
+
+        async function startAuthenticatedSession(user, isRecovery = false) {
+            if (!user) return;
+            currentUser = user;
+            isCloudReady = false;
+            lastKnownCloudTimestamp = null;
+            appState = getEmptySaleState(false);
+
+            document.getElementById('auth-screen')?.classList.add('hidden');
+            setCloudStatusBadge('syncing');
+
+            await pullStateFromSupabase(false);
+            syncOverviewYearFromState();
+            populatePeriodSelectors();
+            populateTxCategories();
+            refreshAllViews();
+            initSupabaseRealtime();
+
+            if (isRecovery) {
+                openChangePasswordModal(true);
             }
         }
 
         async function forceManualSync() {
-            const cfg = getSupabaseConfig();
-            if (!cfg.url || !cfg.anonKey) {
-                await saveAndConnectSupabase();
-                return;
-            }
+            if (!currentUser || !supabaseClient) return;
             setCloudStatusBadge('syncing');
             await pullStateFromSupabase(true);
-            await pushStateToSupabase();
+            if (isCloudReady) {
+                await pushStateToSupabase();
+            }
             showToast('Sincronização manual concluída!', 'success');
         }
 
         async function pushStateToSupabase() {
-            const cfg = getSupabaseConfig();
-            if (!supabaseClient || !cfg.url || !cfg.anonKey) return;
-
+            if (!supabaseClient || !currentUser || !isCloudReady) return;
             try {
                 setCloudStatusBadge('syncing');
                 const nowIso = new Date().toISOString();
                 const { error } = await supabaseClient
                     .from('financas_dados')
                     .upsert({
-                        id: cfg.roomId,
+                        id: currentUser.id,
                         conteudo: appState,
                         updated_at: nowIso
                     }, { onConflict: 'id' });
@@ -1647,27 +1996,30 @@ alter publication supabase_realtime add table public.financas_dados;</pre>
         }
 
         async function pullStateFromSupabase(notifyOnPull = false) {
-            const cfg = getSupabaseConfig();
-            if (!supabaseClient || !cfg.url || !cfg.anonKey) return false;
-
+            if (!supabaseClient || !currentUser) return false;
             try {
                 const { data, error } = await supabaseClient
                     .from('financas_dados')
                     .select('conteudo, updated_at')
-                    .eq('id', cfg.roomId)
+                    .eq('id', currentUser.id)
                     .maybeSingle();
 
                 if (error) {
+                    appState = loadAppState();
+                    syncOverviewYearFromState();
                     setCloudStatusBadge('local');
                     return false;
                 }
+
+                isCloudReady = true;
 
                 if (data && data.conteudo) {
                     if (!lastKnownCloudTimestamp || data.updated_at !== lastKnownCloudTimestamp) {
                         lastKnownCloudTimestamp = data.updated_at;
                         isApplyingCloudUpdate = true;
                         appState = normalizeAndMigrateState(data.conteudo);
-                        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                        syncOverviewYearFromState();
+                        localStorage.setItem(getCurrentStorageKey(), JSON.stringify(appState));
                         populatePeriodSelectors();
                         populateTxCategories();
                         refreshAllViews();
@@ -1679,67 +2031,82 @@ alter publication supabase_realtime add table public.financas_dados;</pre>
                     setCloudStatusBadge('synced');
                     return true;
                 } else {
+                    appState = getEmptySaleState(false);
+                    syncOverviewYearFromState();
+                    localStorage.setItem(getCurrentStorageKey(), JSON.stringify(appState));
                     await pushStateToSupabase();
+                    showToast('🎉 Bem-vindo(a)! Sua carteira exclusiva foi criada na nuvem.', 'success');
                     return true;
                 }
             } catch (e) {
+                appState = loadAppState();
+                syncOverviewYearFromState();
                 setCloudStatusBadge('local');
                 return false;
             }
         }
 
-        async function initSupabaseSync(showFeedback = false) {
-            const cfg = getSupabaseConfig();
-            if (!cfg.url || !cfg.anonKey || !window.supabase) {
-                setCloudStatusBadge('local');
+        function initSupabaseRealtime() {
+            if (!supabaseClient || !currentUser) return;
+            clearRealtimeSync();
+
+            supabaseRealtimeChannel = supabaseClient
+                .channel(`financas-sync-${currentUser.id}`)
+                .on(
+                    'postgres_changes',
+                    { event: '*', schema: 'public', table: 'financas_dados', filter: `id=eq.${currentUser.id}` },
+                    (payload) => {
+                        if (payload.new && payload.new.conteudo && payload.new.updated_at !== lastKnownCloudTimestamp) {
+                            lastKnownCloudTimestamp = payload.new.updated_at;
+                            isApplyingCloudUpdate = true;
+                            appState = normalizeAndMigrateState(payload.new.conteudo);
+                            syncOverviewYearFromState();
+                            localStorage.setItem(getCurrentStorageKey(), JSON.stringify(appState));
+                            populatePeriodSelectors();
+                            populateTxCategories();
+                            refreshAllViews();
+                            isApplyingCloudUpdate = false;
+                            setCloudStatusBadge('synced');
+                            showToast('☁️ Atualização recebida do outro dispositivo!', 'info');
+                        }
+                    }
+                )
+                .subscribe();
+
+            supabasePollInterval = setInterval(() => {
+                if (currentUser) pullStateFromSupabase(true);
+            }, 10000);
+        }
+
+        async function initAppAuth() {
+            const client = ensureSupabaseClient();
+            if (!client) {
+                showAuthScreen('Erro ao carregar o módulo de autenticação.');
                 return;
             }
 
-            try {
-                setCloudStatusBadge('syncing');
-                supabaseClient = window.supabase.createClient(cfg.url, cfg.anonKey);
-
-                const ok = await pullStateFromSupabase(false);
-                if (!ok) {
-                    if (showFeedback) showToast('Não foi possível acessar a tabela financas_dados. Verifique o SQL.', 'error');
-                    return;
+            let handledRecovery = false;
+            client.auth.onAuthStateChange((event, session) => {
+                if (event === 'PASSWORD_RECOVERY' && session?.user) {
+                    handledRecovery = true;
+                    startAuthenticatedSession(session.user, true);
+                } else if (event === 'SIGNED_OUT') {
+                    clearRealtimeSync();
+                    currentUser = null;
+                    isCloudReady = false;
+                    lastKnownCloudTimestamp = null;
+                    appState = getEmptySaleState(false);
+                    showAuthScreen();
                 }
+            });
 
-                if (supabaseRealtimeChannel) {
-                    supabaseClient.removeChannel(supabaseRealtimeChannel);
-                }
-                supabaseRealtimeChannel = supabaseClient
-                    .channel('financas-sync')
-                    .on(
-                        'postgres_changes',
-                        { event: '*', schema: 'public', table: 'financas_dados', filter: `id=eq.${cfg.roomId}` },
-                        (payload) => {
-                            if (payload.new && payload.new.conteudo && payload.new.updated_at !== lastKnownCloudTimestamp) {
-                                lastKnownCloudTimestamp = payload.new.updated_at;
-                                isApplyingCloudUpdate = true;
-                                appState = normalizeAndMigrateState(payload.new.conteudo);
-                                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-                                populatePeriodSelectors();
-                                populateTxCategories();
-                                refreshAllViews();
-                                isApplyingCloudUpdate = false;
-                                setCloudStatusBadge('synced');
-                                showToast('☁️ Atualização recebida do outro dispositivo!', 'info');
-                            }
-                        }
-                    )
-                    .subscribe();
-
-                if (supabasePollInterval) clearInterval(supabasePollInterval);
-                supabasePollInterval = setInterval(() => {
-                    pullStateFromSupabase(true);
-                }, 8000);
-
-                if (showFeedback) {
-                    showToast(`Conectado à sala "${cfg.roomId}" no Supabase!`, 'success');
-                }
-            } catch (e) {
-                setCloudStatusBadge('local');
+            const { data } = await client.auth.getSession();
+            if (data?.session?.user && !handledRecovery) {
+                const isRecoveryHash = window.location.hash.includes('type=recovery');
+                if (isRecoveryHash) handledRecovery = true;
+                await startAuthenticatedSession(data.session.user, isRecoveryHash);
+            } else if (!handledRecovery) {
+                showAuthScreen();
             }
         }
 
@@ -2552,7 +2919,7 @@ Sobre sua pergunta (<em>"${payload.userQuery || ''}"</em>): Com taxa de poupanç
             if (!tx) return;
             tx.status = tx.status === 'Pago' ? 'Pendente' : 'Pago';
             saveAppState();
-            renderTransactionsTable();
+            refreshAllViews();
             showToast(`Status alterado para ${tx.status}.`, 'info');
         }
 
@@ -2565,85 +2932,121 @@ Sobre sua pergunta (<em>"${payload.userQuery || ''}"</em>): Com taxa de poupanç
             });
         }
 
+       function togglePendingFilterQuick() {
+            const statusSelect = document.getElementById('txStatusFilter');
+            if (!statusSelect) return;
+            statusSelect.value = statusSelect.value === 'Pendente' ? 'ALL' : 'Pendente';
+            renderTransactionsTable();
+        }
+
         function renderTransactionsTable() {
-            const search = document.getElementById('txSearchFilter').value.toLowerCase();
-            const typeF = document.getElementById('txTypeFilter').value;
-            const statusF = document.getElementById('txStatusFilter').value;
-            const monthF = document.getElementById('txMonthFilter').value;
+            const fmtBRL = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            const fmtDate = (d) => d ? String(d).split('-').reverse().join('/') : '-';
 
-            // Compute Paid vs Pending balances for the selected period filter (regardless of status filter)
-            const periodTxs = appState.transactions.filter(t => matchesPeriod(t.month, monthF));
-            const paidInc = periodTxs.filter(t => t.type === 'income' && t.status === 'Pago').reduce((s, t) => s + Number(t.amount), 0);
-            const paidExp = periodTxs.filter(t => t.type === 'expense' && t.status === 'Pago').reduce((s, t) => s + Number(t.amount), 0);
-            const pendInc = periodTxs.filter(t => t.type === 'income' && t.status !== 'Pago').reduce((s, t) => s + Number(t.amount), 0);
-            const pendExp = periodTxs.filter(t => t.type === 'expense' && t.status !== 'Pago').reduce((s, t) => s + Number(t.amount), 0);
+            const search = (document.getElementById('txSearchFilter')?.value || '').trim().toLowerCase();
+            const typeFilter = document.getElementById('txTypeFilter')?.value || 'ALL';
+            const statusFilter = document.getElementById('txStatusFilter')?.value || 'ALL';
+            const monthSelect = document.getElementById('txMonthFilter');
+            const monthFilter = monthSelect?.value || 'ALL';
 
-            const paidBal = paidInc - paidExp;
-            const pendNet = pendInc - pendExp;
-            const projBal = paidBal + pendNet;
+            const periodLabel = monthSelect?.options[monthSelect.selectedIndex]?.text || 'Todos os Meses';
+            const periodLabelEl = document.getElementById('txSummaryPeriodLabel');
+            if (periodLabelEl) periodLabelEl.textContent = periodLabel;
 
-            const elPaid = document.getElementById('txSummaryPaidBalance');
-            const elPend = document.getElementById('txSummaryPendingNet');
-            const elProj = document.getElementById('txSummaryProjectedBalance');
-            if (elPaid) {
-                elPaid.textContent = formatBRL(paidBal);
-                elPaid.className = `text-xl font-extrabold mt-1 block ${paidBal >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+            // Usa matchesPeriod() nativo para suportar ALL, YEAR-2027, YEAR-2026 e meses YYYY-MM
+            const periodTxs = (appState.transactions || []).filter(t => {
+                const txMonth = t.month || String(t.date || '').slice(0, 7);
+                return matchesPeriod(txMonth, monthFilter);
+            });
+
+            let paidInc = 0, pendInc = 0, paidExp = 0, pendExp = 0, pendCount = 0;
+            periodTxs.forEach(t => {
+                const amt = Number(t.amount || 0);
+                const isPaid = t.status === 'Pago';
+                if (t.type === 'income') {
+                    if (isPaid) paidInc += amt;
+                    else { pendInc += amt; pendCount++; }
+                } else {
+                    if (isPaid) paidExp += amt;
+                    else { pendExp += amt; pendCount++; }
+                }
+            });
+
+            const paidBalance = paidInc - paidExp;
+            const projectedBalance = (paidInc + pendInc) - (paidExp + pendExp);
+
+            const setText = (id, text) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = text;
+            };
+
+            setText('txSummaryPaidIncome', fmtBRL(paidInc));
+            setText('txSummaryPendIncome', pendInc > 0 ? `+ ${fmtBRL(pendInc)}` : fmtBRL(0));
+            setText('txSummaryPaidExpense', fmtBRL(paidExp));
+            setText('txSummaryPendExpense', pendExp > 0 ? `- ${fmtBRL(pendExp)}` : fmtBRL(0));
+            setText('txSummaryPendCount', `${pendCount} ${pendCount === 1 ? 'item' : 'itens'}`);
+            setText('txSummaryPendIncomeRow', `+ ${fmtBRL(pendInc)}`);
+            setText('txSummaryPendExpenseRow', `- ${fmtBRL(pendExp)}`);
+            setText('txSummaryPaidBalance', fmtBRL(paidBalance));
+            setText('txSummaryProjectedBalance', fmtBRL(projectedBalance));
+
+            const balCard = document.getElementById('txSummaryPaidBalanceCard');
+            if (balCard) {
+                balCard.className = paidBalance >= 0
+                    ? 'rounded-2xl p-5 bg-gradient-to-br from-blue-700 to-blue-800 text-white shadow-md flex flex-col justify-between'
+                    : 'rounded-2xl p-5 bg-gradient-to-br from-rose-700 to-rose-800 text-white shadow-md flex flex-col justify-between';
             }
-            if (elPend) {
-                elPend.textContent = `${pendNet >= 0 ? '+' : ''}${formatBRL(pendNet)}`;
-                elPend.className = `text-xl font-extrabold mt-1 block ${pendNet >= 0 ? 'text-orange-600' : 'text-rose-600'}`;
-            }
-            if (elProj) {
-                elProj.textContent = formatBRL(projBal);
-                elProj.className = `text-xl font-extrabold mt-1 block ${projBal >= 0 ? 'text-blue-700' : 'text-rose-600'}`;
+
+            const pendBtn = document.getElementById('txPendingFilterBtn');
+            if (pendBtn) {
+                pendBtn.textContent = statusFilter === 'Pendente' ? '← Mostrar todos os status' : 'Ver só pendentes →';
             }
 
             const filtered = periodTxs
-                .filter(t => {
-                    if (typeF !== 'ALL' && t.type !== typeF) return false;
-                    if (statusF !== 'ALL' && t.status !== statusF) return false;
-                    if (search && !t.description.toLowerCase().includes(search) && !t.category.toLowerCase().includes(search)) return false;
-                    return true;
-                })
-                .sort((a, b) => b.date.localeCompare(a.date));
+                .filter(t => typeFilter === 'ALL' || t.type === typeFilter)
+                .filter(t => statusFilter === 'ALL' || t.status === statusFilter)
+                .filter(t => !search || `${t.description || ''} ${t.category || ''} ${t.payment || ''}`.toLowerCase().includes(search))
+                .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
 
-            document.getElementById('txCountLabel').textContent = `${filtered.length} lançamento(s)`;
+            setText('txCountLabel', `${filtered.length} ${filtered.length === 1 ? 'lançamento' : 'lançamentos'}`);
+
             const tbody = document.getElementById('transactionsTableBody');
+            if (!tbody) return;
 
             if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-400">Nenhum lançamento encontrado neste filtro.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-sm text-slate-400">Nenhum lançamento encontrado para este filtro.</td></tr>`;
                 return;
             }
 
             tbody.innerHTML = filtered.map(t => {
                 const isInc = t.type === 'income';
-                const dateBR = t.date.split('-').reverse().join('/');
+                const isPaid = t.status === 'Pago';
                 return `
-                    <tr class="hover:bg-amber-50/40 transition">
-                        <td class="py-3.5 px-5 text-xs font-semibold text-slate-500 whitespace-nowrap">${dateBR}</td>
-                        <td class="py-3.5 px-4 font-bold text-slate-800">${t.description}</td>
+                    <tr class="hover:bg-slate-50/80 transition">
+                        <td class="py-3.5 px-5 text-xs font-semibold text-slate-600 whitespace-nowrap">${fmtDate(t.date)}</td>
+                        <td class="py-3.5 px-4 font-bold text-slate-800">${escapeHtml(t.description)}</td>
                         <td class="py-3.5 px-4">
-                            <span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">${t.category}</span>
+                            <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">${escapeHtml(t.category)}</span>
                         </td>
-                        <td class="py-3.5 px-4 text-xs text-slate-500">${t.payment}</td>
+                        <td class="py-3.5 px-4 text-xs text-slate-500">${escapeHtml(t.payment || '-')}</td>
                         <td class="py-3.5 px-4">
-                            <button onclick="toggleTransactionStatus('${t.id}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold transition ${t.status === 'Pago' ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200' : 'bg-orange-100 text-orange-800 hover:bg-orange-200'}">
-                                ${t.status === 'Pago' ? '✅ Pago' : '⏳ Pendente'}
+                            <button onclick="toggleTransactionStatus('${t.id}')"
+                                class="px-2.5 py-1 rounded-full text-xs font-bold transition hover:ring-2 ${isPaid ? 'bg-emerald-100 text-emerald-800 hover:ring-emerald-300' : 'bg-amber-100 text-amber-800 hover:ring-amber-300'}">
+                                ${isPaid ? '✅ Pago' : '⏳ Pendente'}
                             </button>
                         </td>
                         <td class="py-3.5 px-4 text-right font-extrabold whitespace-nowrap ${isInc ? 'text-emerald-600' : 'text-orange-600'}">
-                            ${isInc ? '+' : '-'} ${formatBRL(t.amount)}
+                            ${isInc ? '+' : '-'} ${fmtBRL(t.amount)}
                         </td>
                         <td class="py-3.5 px-5 text-center">
-                            <button onclick="deleteTransaction('${t.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Excluir">
+                            <button onclick="deleteTransaction('${t.id}')" class="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition" title="Excluir lançamento">
                                 <i data-lucide="trash-2" class="w-4 h-4"></i>
                             </button>
                         </td>
-                    </tr>
-                `;
+                    </tr>`;
             }).join('');
 
-            lucide.createIcons();
+            if (window.lucide) lucide.createIcons();
         }
 
         // =========================================================================
@@ -2942,86 +3345,152 @@ Sobre sua pergunta (<em>"${payload.userQuery || ''}"</em>): Com taxa de poupanç
             showToast('Roteiro e dicas de economia gerados pelo Jarvis!', 'success');
         }
 
+        function openEditTravelModal(id) {
+            const t = (appState.travels || []).find(item => item.id === id);
+            if (!t) return;
+            document.getElementById('editTravelId').value = t.id;
+            document.getElementById('editTrvDest').value = t.destination || '';
+            document.getElementById('editTrvDate').value = t.date || '';
+            document.getElementById('editTrvMonths').value = t.monthsRemaining || 1;
+            document.getElementById('editTrvFlights').value = Number(t.flights || 0);
+            document.getElementById('editTrvHotel').value = Number(t.hotel || 0);
+            document.getElementById('editTrvFood').value = Number(t.food || 0);
+            document.getElementById('editTrvExtras').value = Number(t.extras || 0);
+            document.getElementById('editTrvSaved').value = Number(t.saved || 0);
+            updateEditTravelTotalPreview();
+
+            const modal = document.getElementById('editTravelModal');
+            modal?.classList.remove('hidden');
+            modal?.classList.add('flex');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function closeEditTravelModal() {
+            const modal = document.getElementById('editTravelModal');
+            modal?.classList.add('hidden');
+            modal?.classList.remove('flex');
+        }
+
+        function updateEditTravelTotalPreview() {
+            const sum =
+                Number(document.getElementById('editTrvFlights')?.value || 0) +
+                Number(document.getElementById('editTrvHotel')?.value || 0) +
+                Number(document.getElementById('editTrvFood')?.value || 0) +
+                Number(document.getElementById('editTrvExtras')?.value || 0);
+            const el = document.getElementById('editTrvTotalPreview');
+            if (el) el.textContent = sum.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+
+        function saveEditedTravel(event) {
+            event.preventDefault();
+            const id = document.getElementById('editTravelId').value;
+            const t = (appState.travels || []).find(item => item.id === id);
+            if (!t) return;
+
+            t.destination = document.getElementById('editTrvDest').value.trim();
+            t.date = document.getElementById('editTrvDate').value;
+            t.monthsRemaining = Math.max(1, parseInt(document.getElementById('editTrvMonths').value, 10) || 1);
+            t.flights = Math.max(0, parseFloat(document.getElementById('editTrvFlights').value) || 0);
+            t.hotel = Math.max(0, parseFloat(document.getElementById('editTrvHotel').value) || 0);
+            t.food = Math.max(0, parseFloat(document.getElementById('editTrvFood').value) || 0);
+            t.extras = Math.max(0, parseFloat(document.getElementById('editTrvExtras').value) || 0);
+            t.saved = Math.max(0, parseFloat(document.getElementById('editTrvSaved').value) || 0);
+
+            saveAppState();
+            closeEditTravelModal();
+            refreshAllViews();
+            showToast('✈️ Meta de viagem atualizada!', 'success');
+        }
+
         function renderTravelView() {
+            const fmtBRL = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+            const fmtDate = (d) => d ? String(d).split('-').reverse().join('/') : 'Sem data';
             const grid = document.getElementById('travelProjectsGrid');
-            if (appState.travels.length === 0) {
-                grid.innerHTML = `<div class="lg:col-span-2 bg-white rounded-2xl p-10 text-center border border-slate-200 text-slate-400">Nenhum projeto de viagem cadastrado. Clique em <strong>"Novo Projeto de Viagem"</strong> acima!</div>`;
+            if (!grid) return;
+
+            const travels = appState.travels || [];
+            if (travels.length === 0) {
+                grid.innerHTML = `<div class="lg:col-span-2 bg-white rounded-2xl p-10 border border-dashed border-slate-300 text-center text-sm text-slate-500">Nenhuma viagem cadastrada ainda. Clique em <strong>Novo Projeto de Viagem</strong> para começar!</div>`;
                 return;
             }
 
-            grid.innerHTML = appState.travels.map(t => {
-                const total = Number(t.flights) + Number(t.hotel) + Number(t.food) + Number(t.extras);
-                const saved = Number(t.saved);
+            grid.innerHTML = travels.map(t => {
+                const total = Number(t.flights || 0) + Number(t.hotel || 0) + Number(t.food || 0) + Number(t.extras || 0);
+                const saved = Number(t.saved || 0);
                 const missing = Math.max(0, total - saved);
-                const monthlyIdeal = missing / Math.max(1, Number(t.monthsRemaining));
-                const pct = total > 0 ? Math.min(100, (saved / total) * 100) : 100;
+                const months = Math.max(1, Number(t.monthsRemaining || 1));
+                const monthlyIdeal = missing / months;
+                const pct = total > 0 ? Math.min(100, (saved / total) * 100) : 0;
 
                 return `
-                    <div class="bg-white rounded-2xl p-6 border border-slate-200/80 border-t-4 border-t-blue-600 shadow-xs flex flex-col justify-between space-y-5">
-                        <div>
-                            <div class="flex items-start justify-between gap-2">
-                                <div>
-                                    <span class="text-[11px] font-bold uppercase text-orange-600">Data: ${t.date.split('-').reverse().join('/')} • ${t.monthsRemaining} meses restantes</span>
-                                    <h3 class="text-lg font-extrabold text-slate-900 mt-0.5">${t.destination}</h3>
+                    <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-xs space-y-4">
+                        <div class="flex items-start justify-between gap-3">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <h3 class="text-lg font-extrabold text-slate-900">✈️ ${escapeHtml(t.destination)}</h3>
+                                    <button onclick="openEditTravelModal('${t.id}')" class="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 transition" title="Editar meta da viagem">
+                                        <i data-lucide="pencil" class="w-4 h-4"></i>
+                                    </button>
                                 </div>
-                                <button onclick="deleteTravel('${t.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 transition" title="Excluir">
-                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                </button>
+                                <p class="text-xs text-slate-500 mt-0.5">Data prevista: <strong>${fmtDate(t.date)}</strong> • ${months} ${months === 1 ? 'mês' : 'meses'}</p>
                             </div>
-
-                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4 text-xs">
-                                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                                    <span class="text-slate-400 block">Passagens</span>
-                                    <strong class="text-slate-800">${formatBRL(t.flights)}</strong>
-                                </div>
-                                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                                    <span class="text-slate-400 block">Hospedagem</span>
-                                    <strong class="text-slate-800">${formatBRL(t.hotel)}</strong>
-                                </div>
-                                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                                    <span class="text-slate-400 block">Alim./Passeios</span>
-                                    <strong class="text-slate-800">${formatBRL(t.food)}</strong>
-                                </div>
-                                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                                    <span class="text-slate-400 block">Extras</span>
-                                    <strong class="text-slate-800">${formatBRL(t.extras)}</strong>
-                                </div>
-                            </div>
-
-                            <div class="mt-5 space-y-2">
-                                <div class="flex justify-between text-xs font-bold">
-                                    <span class="text-emerald-600">Guardado: ${formatBRL(saved)}</span>
-                                    <span class="text-slate-600">Orçamento Total: ${formatBRL(total)} (${pct.toFixed(0)}%)</span>
-                                </div>
-                                <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
-                                    <div class="h-full bg-gradient-to-r from-emerald-500 via-blue-600 to-orange-500 rounded-full transition-all" style="width: ${pct}%"></div>
-                                </div>
-                                <div class="flex flex-wrap justify-between text-xs pt-1 gap-2">
-                                    <span class="text-slate-500">Quanto falta: <strong class="text-slate-800">${formatBRL(missing)}</strong></span>
-                                    <span class="px-2.5 py-0.5 rounded-lg bg-blue-50 text-blue-800 font-bold">Aporte Mensal Ideal: ${formatBRL(monthlyIdeal)}/mês</span>
-                                </div>
-                            </div>
-
-                            ${t.jarvisPlan ? `
-                                <div class="mt-4 p-3.5 rounded-xl bg-amber-50/90 border border-orange-200 text-xs text-slate-700 leading-relaxed">
-                                    ${t.jarvisPlan}
-                                </div>
-                            ` : ''}
+                            <button onclick="deleteTravel('${t.id}')" class="p-2 rounded-xl text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition" title="Excluir viagem">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
                         </div>
 
-                        <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                            <button onclick="depositTravel('${t.id}', 300)" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-xs transition">
+                        <div class="space-y-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                <span class="font-bold text-slate-600 flex items-center gap-1.5">
+                                    Orçamento Total (Meta): <strong class="text-slate-900">${fmtBRL(total)}</strong>
+                                    <button onclick="openEditTravelModal('${t.id}')" class="text-blue-700 hover:underline font-bold">(editar)</button>
+                                </span>
+                                <span class="font-extrabold text-emerald-600">${pct.toFixed(0)}%</span>
+                            </div>
+                            <div class="w-full h-3 rounded-full bg-slate-100 overflow-hidden">
+                                <div class="h-full bg-gradient-to-r from-emerald-500 to-blue-600 transition-all" style="width:${pct}%"></div>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2 pt-1 text-center text-xs">
+                                <div class="p-2 rounded-xl bg-emerald-50 border border-emerald-100">
+                                    <span class="block text-[10px] font-bold text-emerald-700">Guardado</span>
+                                    <strong class="text-emerald-800">${fmtBRL(saved)}</strong>
+                                </div>
+                                <div class="p-2 rounded-xl bg-orange-50 border border-orange-100">
+                                    <span class="block text-[10px] font-bold text-orange-700">Falta</span>
+                                    <strong class="text-orange-800">${fmtBRL(missing)}</strong>
+                                </div>
+                                <div class="p-2 rounded-xl bg-blue-50 border border-blue-100">
+                                    <span class="block text-[10px] font-bold text-blue-700">Poupar/mês</span>
+                                    <strong class="text-blue-800">${fmtBRL(monthlyIdeal)}</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                            <div><span class="block text-slate-400">Passagens</span><strong>${fmtBRL(t.flights)}</strong></div>
+                            <div><span class="block text-slate-400">Hotel</span><strong>${fmtBRL(t.hotel)}</strong></div>
+                            <div><span class="block text-slate-400">Alim./Passeios</span><strong>${fmtBRL(t.food)}</strong></div>
+                            <div><span class="block text-slate-400">Extras</span><strong>${fmtBRL(t.extras)}</strong></div>
+                        </div>
+
+                        <div class="flex flex-wrap gap-2 pt-1">
+                            <button onclick="depositTravel('${t.id}', 300)" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
                                 + Registrar Aporte R$ 300
                             </button>
-                            <button id="trv-jarvis-btn-${t.id}" onclick="generateJarvisTravelPlan('${t.id}')" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-blue-700 hover:opacity-95 text-white text-xs font-bold transition">
-                                ✈️ Roteiro & Economia com Jarvis
+                            <button onclick="openEditTravelModal('${t.id}')" class="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-xs font-bold flex items-center gap-1.5 transition">
+                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                <span>Editar Meta</span>
+                            </button>
+                            <button id="trv-jarvis-btn-${t.id}" onclick="generateJarvisTravelPlan('${t.id}')" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-orange-800 border border-orange-200 text-xs font-bold transition">
+                                ✈️ Roteiro com Jarvis
                             </button>
                         </div>
-                    </div>
-                `;
+
+                        ${t.jarvisPlan ? `<div class="p-3.5 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-950 leading-relaxed whitespace-pre-line">${t.jarvisPlan}</div>` : ''}
+                    </div>`;
             }).join('');
 
-            lucide.createIcons();
+            if (window.lucide) lucide.createIcons();
         }
 
         // =========================================================================
@@ -3531,12 +4000,11 @@ Sobre sua pergunta (<em>"${payload.userQuery || ''}"</em>): Com taxa de poupanç
                 overviewYear = '2027';
             }
             populatePeriodSelectors();
-            const todayIso = new Date().toISOString().slice(0, 10);
-            document.getElementById('txDate').value = todayIso;
             populateTxCategories();
-            refreshAllViews();
-            lucide.createIcons();
-            initSupabaseSync(false);
+            const txDate = document.getElementById('txDate');
+            if (txDate && !txDate.value) txDate.value = new Date().toISOString().split('T')[0];
+            if (window.lucide) lucide.createIcons();
+            initAppAuth();
         };
     </script>
 </body>
